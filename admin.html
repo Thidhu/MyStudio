@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin | Thinley Design</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<header class="bar">
+  <strong>Site admin</strong>
+  <div class="actions">
+    <a class="b" href="index.html">View site</a>
+    <a class="b" href="index.html?preview=1" target="_blank" rel="noopener">Preview draft</a>
+    <button class="b" id="import">Import</button>
+    <button class="b main" id="publish" hidden>Save to website</button>
+    <button class="b" id="download">Download data.js</button>
+    <button class="b" id="logout" hidden>Log out</button>
+    <button class="b warn" id="reset">Reset draft</button>
+  </div>
+</header>
+<p class="note" id="status" role="status">Edit anything below. Changes save in this browser as a draft. To publish, click Download data.js and replace the data.js file on your hosting.</p>
+<section id="login" class="login" hidden>
+  <h2>Log in</h2>
+  <label class="f">Email<input id="em" type="email" autocomplete="username"></label>
+  <label class="f">Password<input id="pw" type="password" autocomplete="current-password"></label>
+  <button class="b main" id="go">Log in</button>
+</section>
+<main id="editor"></main>
+<input type="file" id="file" accept=".js,.json" hidden>
+<script src="data.js"></script>
+<script src="config.js"></script>
+<script src="cloud.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
