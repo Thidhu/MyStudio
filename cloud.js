@@ -4,7 +4,9 @@
   function base() { return cfg.url.replace(/\/$/, ''); }
   function tok() { try { return sessionStorage.getItem(TK); } catch (e) { return null; } }
   function hdr(auth, extra) {
-    var h = { apikey: cfg.anonKey, Authorization: 'Bearer ' + (auth && tok() ? tok() : cfg.anonKey) };
+    var h = { apikey: cfg.anonKey };
+    if (auth && tok()) h.Authorization = 'Bearer ' + tok();
+    else if (!/^sb_/.test(cfg.anonKey)) h.Authorization = 'Bearer ' + cfg.anonKey; // old-style anon keys only
     for (var k in extra) h[k] = extra[k];
     return h;
   }
