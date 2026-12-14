@@ -1,6 +1,7 @@
-// Paste your Supabase details here (Project Settings > API). The anon key is meant to be public;
-// the database rules in setup.sql decide who can change anything.
+// Supabase browser configuration for My Studio.
+// The publishable key is designed for browser use. Database permissions must be
+// enforced with Row Level Security (RLS) and the policies in setup.sql.
 window.SUPABASE = {
-  url: "",      // example: "dfgrwsqwazdnlekjcmvi.supabase.co"
-  anonKey: ""   // the "sb_publishable_dZzlxubCoyyLKZa9soeb5w_4oQnuz2A" key
+  url: "https://dfgrwsqwazdnlekjcmvi.supabase.co",
+  anonKey: "sb_publishable_dZzlxubCoyyLKZa9soeb5w_4oQnuz2A"
 };
