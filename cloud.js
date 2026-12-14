@@ -43,6 +43,23 @@
       }).then(check).then(function (r) { return r.json(); })
         .then(function (rows) { if (!rows.length) throw new Error('Nothing was saved. Check that setup.sql ran and you used the same email.'); });
     },
+    counts: function () {
+      return fetch(base() + '/rest/v1/download_counts?select=product_id,count', { headers: hdr(false) })
+        .then(check).then(function (r) { return r.json(); })
+        .then(function (rows) { var m = {}; rows.forEach(function (x) { m[x.product_id] = Number(x.count); }); return m; })
+        .catch(function () { return {}; });
+    },
+    hit: function (id) {
+      return fetch(base() + '/rest/v1/rpc/increment_download', {
+        method: 'POST', headers: hdr(false, { 'Content-Type': 'application/json' }), body: JSON.stringify({ pid: id }), keepalive: true
+      }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+    },
+    uploadFile: function (file) {
+      var name = Date.now().toString(36) + '-' + file.name.replace(/[^A-Za-z0-9._-]+/g, '-');
+      return fetch(base() + '/storage/v1/object/site-files/' + name, {
+        method: 'POST', headers: hdr(true, { 'Content-Type': file.type || 'application/octet-stream' }), body: file
+      }).then(check).then(function () { return { url: base() + '/storage/v1/object/public/site-files/' + name, name: file.name }; });
+    },
     upload: function (blob, ext) {
       var name = 'img-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7) + '.' + ext;
       return fetch(base() + '/storage/v1/object/site-images/' + name, {
