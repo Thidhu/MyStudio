@@ -9,7 +9,7 @@
 </head>
 <body>
 <header class="bar">
-  <strong>Site admin</strong>
+  <div class="brandmark"><span class="brand-dot"></span><strong>MY STUDIO</strong><small>ADMIN</small></div>
   <div class="actions">
     <a class="b" href="index.html">View site</a>
     <a class="b" href="index.html?preview=1" target="_blank" rel="noopener">Preview draft</a>
@@ -20,14 +20,21 @@
     <button class="b warn" id="reset">Reset draft</button>
   </div>
 </header>
-<p class="note" id="status" role="status">Edit anything below. Changes save in this browser as a draft. To publish, click Download data.js and replace the data.js file on your hosting.</p>
+<div class="statusline" id="status" role="status">Edit your website content. Changes are saved as a draft in this browser.</div>
 <section id="login" class="login" hidden>
   <h2>Log in</h2>
   <label class="f">Email<input id="em" type="email" autocomplete="username"></label>
   <label class="f">Password<input id="pw" type="password" autocomplete="current-password"></label>
   <button class="b main" id="go">Log in</button>
 </section>
-<main id="editor"></main>
+<div class="workspace">
+  <aside class="sidebar" aria-label="Admin navigation">
+    <div class="nav-label">WORKSPACE</div>
+    <nav id="admin-nav"></nav>
+    <div class="sidebar-foot"><span class="live-dot"></span> Your studio workspace</div>
+  </aside>
+  <main class="mainarea"><div class="page-heading"><div><div class="eyebrow">WEBSITE MANAGEMENT</div><h1 id="page-title">Overview</h1><p id="page-subtitle">Manage your portfolio from one place.</p></div><span class="save-indicator">● Local draft</span></div><div id="editor"></div></main>
+</div>
 <input type="file" id="file" accept=".js,.json" hidden>
 <script src="data.js"></script>
 <script src="config.js"></script>
