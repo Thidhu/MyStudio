@@ -3,19 +3,23 @@
 <head>
 <meta charset="utf-8">
 <title>Graphic Designer in Bhutan | Thinley Design</title>
-<meta name="description" content="Graphic designer in Bhutan: logos, Dzongkha lettering, print design, photography and video.">
+<meta name="description" content="Thinley Design is a creative design studio in Bhutan specialising in visual identity, Dzongkha lettering, print design and digital artwork.">
+<meta name="theme-color" content="#fbfaf8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,700;1,9..144,600&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<a class="skip-link" href="#main-content">Skip to content</a>
 <div class="top"><div class="wrap"><nav aria-label="Main">
   <a class="logo" href="#home" id="logo"></a>
-  <ul><li><a class="on" href="#home">Home</a></li><li><a href="#services">Services</a></li><li><a href="#work">Work</a></li><li><a href="#contact">Contact</a></li></ul>
+  <button class="menu-toggle" id="menuToggle" type="button" aria-expanded="false" aria-controls="mainNav">Menu</button>
+  <ul id="mainNav"><li><a class="on" href="#home">Home</a></li><li><a href="#services">Services</a></li><li><a href="#work">Work</a></li><li><a href="#downloads" id="navDl">Downloads</a></li><li><a href="#contact">Contact</a></li></ul>
   <a class="btn fill" href="#contact">Start a project</a>
 </nav></div></div>
 
+<main id="main-content">
 <header class="hero" id="home"><div class="wrap">
   <div>
     <p class="eyebrow" id="eyebrow"></p>
@@ -69,12 +73,19 @@
   <div class="steps" id="steps"></div>
 </div></section>
 
+<section id="downloads"><div class="wrap center">
+  <h2>Download <em>logos, fonts and more</em></h2>
+  <p class="lead">Pick a file and download it. The small number under each button shows how many times it has been downloaded.</p>
+  <div class="prods" id="prods"></div>
+</div></section>
+
 <section class="cta" id="contact"><div class="wrap">
   <h2 id="ctaTitle"></h2>
   <p id="ctaText"></p>
   <div class="btns" id="ctaBtns" style="justify-content:center"></div>
 </div></section>
 
+</main>
 <footer><div class="wrap"><span id="copy"></span><span><span id="foot"></span> <a href="admin.html" id="adminLink">Admin</a></span></div></footer>
 
 <script src="data.js"></script>
