@@ -73,67 +73,123 @@
     w.appendChild(pic); w.appendChild(f); w.appendChild(u); w.appendChild(rm); return w;
   }
 
+  function fileField(label, obj) {
+    var w = el('div', 'f', label), info = el('div', 'hint', obj.file ? 'Current file: ' + (obj.fileName || obj.file) : 'No file yet');
+    var f = el('input'); f.type = 'file';
+    var u = el('input'); u.placeholder = 'or type a file link or path (https://... or files/logo.zip)'; u.value = obj.file || '';
+    f.addEventListener('change', function () {
+      var file = f.files[0]; if (!file) return;
+      if (!(window.Cloud && Cloud.on && Cloud.loggedIn())) { say('To upload files, turn on online saving and log in. Or type a file link below.'); f.value = ''; return; }
+      if (file.size > 50 * 1024 * 1024) { say('This file is over 50 MB. Use a smaller file or paste a link instead.'); f.value = ''; return; }
+      say('Uploading ' + file.name + '...');
+      Cloud.uploadFile(file).then(function (r) {
+        obj.file = r.url; obj.fileName = r.name; u.value = r.url; info.textContent = 'Current file: ' + r.name; save();
+        say('File uploaded. Click Save to website to publish it.');
+      }).catch(function (e) { say('Upload failed: ' + e.message); });
+    });
+    u.addEventListener('input', function () { obj.file = u.value; save(); });
+    w.appendChild(info); w.appendChild(f); w.appendChild(u); return w;
+  }
+
   // ---------- list editor ----------
   function list(title, arr, blank, fill, hint) {
     var fs = el('fieldset'); fs.appendChild(el('legend', null, title));
     if (hint) fs.appendChild(el('p', 'hint', hint));
     arr.forEach(function (item, i) {
-      var box = el('div', 'item'), row = el('div', 'row');
+      var box = el('details', 'item'), summary = el('summary', 'item-summary');
+      var label = item.title || item.name || item.label || item.id || ('Item ' + (i + 1));
+      summary.appendChild(el('strong', null, label));
+      var row = el('div', 'row');
       [['Up', -1], ['Down', 1]].forEach(function (m) {
-        var b = el('button', 'mini', m[0]);
-        b.addEventListener('click', function () {
+        var b = el('button', 'mini', m[0]); b.type = 'button';
+        b.addEventListener('click', function (e) {
+          e.preventDefault(); e.stopPropagation();
           var j = i + m[1]; if (j < 0 || j >= arr.length) return;
           arr.splice(j, 0, arr.splice(i, 1)[0]); save(); draw();
         });
         row.appendChild(b);
       });
-      var del = el('button', 'mini', 'Delete');
-      del.addEventListener('click', function () { if (confirm('Delete this item?')) { arr.splice(i, 1); save(); draw(); } });
-      row.appendChild(del); box.appendChild(row); fill(box, item); fs.appendChild(box);
+      var del = el('button', 'mini', 'Delete'); del.type = 'button';
+      del.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); if (confirm('Delete this item?')) { arr.splice(i, 1); save(); draw(); } });
+      row.appendChild(del); summary.appendChild(row); box.appendChild(summary); fill(box, item); fs.appendChild(box);
     });
-    var add = el('button', 'add', '+ Add'); add.addEventListener('click', function () { arr.push(clone(blank)); save(); draw(); });
+    var add = el('button', 'add', '+ Add'); add.addEventListener('click', function () { arr.push(typeof blank === 'function' ? blank() : clone(blank)); save(); draw(); });
     fs.appendChild(add); return fs;
   }
   function group(title, build) { var fs = el('fieldset'); fs.appendChild(el('legend', null, title)); build(fs); return fs; }
 
   // ---------- page ----------
+  var activeSection = 'overview';
+  var sections = [
+    { id: 'overview', label: 'Overview', icon: '⌂', subtitle: 'A quick snapshot of your website content.' },
+    { id: 'brand', label: 'Brand & Hero', icon: '✦', subtitle: 'Set your studio name and homepage introduction.' },
+    { id: 'clients', label: 'Clients & Services', icon: '▦', subtitle: 'Manage client logos and the services you offer.' },
+    { id: 'projects', label: 'Categories & Projects', icon: '▧', subtitle: 'Organise your work and portfolio categories.' },
+    { id: 'downloads', label: 'Downloads', icon: '⇩', subtitle: 'Manage downloadable logos, fonts and resources.' },
+    { id: 'process', label: 'Process', icon: '☷', subtitle: 'Explain the steps behind your creative process.' },
+    { id: 'contact', label: 'Contact', icon: '✉', subtitle: 'Keep your contact details and social links up to date.' }
+  ];
+  function panel(id, title, description, build) {
+    var section = el('section', 'editor-panel'); section.dataset.section = id;
+    var head = el('div', 'panel-heading'); head.appendChild(el('h2', null, title));
+    if (description) head.appendChild(el('p', 'hint', description));
+    section.appendChild(head); build(section); ed.appendChild(section);
+  }
+  function navButton(s) {
+    var b = el('button', 'nav-link' + (s.id === activeSection ? ' active' : ''));
+    var icon = el('span', 'nav-icon', s.icon), label = el('span', null, s.label);
+    b.appendChild(icon); b.appendChild(label);
+    b.addEventListener('click', function () { activeSection = s.id; draw(); });
+    $('admin-nav').appendChild(b);
+  }
   function draw() {
-    ed.textContent = '';
-    ed.appendChild(group('Brand', function (g) {
-      g.appendChild(field('Name (black)', data.brand, 'name'));
-      g.appendChild(field('Second word (blue)', data.brand, 'suffix'));
-    }));
-    ed.appendChild(group('Top of the page', function (g) {
-      g.appendChild(field('Small line above the headline', data.hero, 'eyebrow'));
-      g.appendChild(field('Headline', data.hero, 'title'));
-      g.appendChild(field('Headline ending (shown in blue italics)', data.hero, 'accent'));
-      g.appendChild(field('Short description', data.hero, 'sub', true));
-      g.appendChild(imageField('Featured artwork (shown in the circle)', data.hero, 'image', false));
-    }));
-    ed.appendChild(list('Client logos', data.clients, { name: '', image: '' }, function (b, c) {
-      b.appendChild(field('Client name', c, 'name')); b.appendChild(imageField('Logo', c, 'image', true));
-    }, 'The "Trusted by" section is hidden while this list is empty.'));
-    ed.appendChild(list('Services', data.services, { title: '', text: '' }, function (b, s) {
-      b.appendChild(field('Title', s, 'title')); b.appendChild(field('Description', s, 'text', true));
-    }));
-    ed.appendChild(list('Work categories', data.categories, { id: 'new', label: 'New' }, function (b, c) {
-      b.appendChild(field('Short ID (letters only, no spaces)', c, 'id')); b.appendChild(field('Label shown on the site', c, 'label'));
-    }, 'Projects use the ID to find their category. If you change an ID, re-pick it on the projects.'));
-    ed.appendChild(list('Projects', data.work, { title: 'New project', category: (data.categories[0] || {}).id, image: '' }, function (b, w) {
-      b.appendChild(field('Title', w, 'title')); b.appendChild(select('Category', w, 'category', data.categories));
-      b.appendChild(imageField('Image', w, 'image', false));
-    }));
-    ed.appendChild(list('Process steps', data.steps, { title: '', text: '' }, function (b, s) {
-      b.appendChild(field('Title', s, 'title')); b.appendChild(field('Description', s, 'text', true));
-    }));
-    ed.appendChild(group('Contact', function (g) {
-      g.appendChild(field('Heading', data.contact, 'heading'));
-      g.appendChild(field('Heading ending (blue italics)', data.contact, 'accent'));
-      g.appendChild(field('Text', data.contact, 'text', true));
-      g.appendChild(field('Email address', data.contact, 'email'));
-      g.appendChild(field('WhatsApp link (https://wa.me/975XXXXXXXX)', data.contact, 'whatsapp'));
-      g.appendChild(field('Facebook page link', data.contact, 'facebook'));
-    }));
+    ed.textContent = ''; $('admin-nav').textContent = '';
+    data.products = data.products || [];
+    sections.forEach(navButton);
+    var current = sections.filter(function (s) { return s.id === activeSection; })[0] || sections[0];
+    $('page-title').textContent = current.label;
+    $('page-subtitle').textContent = current.subtitle;
+    if (activeSection === 'overview') {
+      var stats = el('div', 'stats-grid');
+      [[data.work.length, 'Portfolio projects', '▧'], [data.clients.length, 'Client logos', '▦'], [data.services.length, 'Services', '✦'], [data.products.length, 'Downloads', '⇩']].forEach(function (item) {
+        var card = el('div', 'stat-card'); card.appendChild(el('span', 'stat-icon', item[2])); card.appendChild(el('strong', 'stat-number', String(item[0]))); card.appendChild(el('span', 'stat-label', item[1])); stats.appendChild(card);
+      });
+      ed.appendChild(stats);
+      var welcome = el('div', 'welcome-card');
+      welcome.appendChild(el('div', 'welcome-kicker', 'YOUR CREATIVE SPACE'));
+      welcome.appendChild(el('h2', null, 'Everything in its place.'));
+      welcome.appendChild(el('p', null, 'Choose a section from the sidebar to update your website. Your changes are saved as a local draft while you work.'));
+      var shortcuts = el('div', 'quick-links');
+      [['Brand & Hero', 'brand'], ['Manage projects', 'projects'], ['Manage downloads', 'downloads'], ['Contact details', 'contact']].forEach(function (x) {
+        var b = el('button', 'quick-link', x[0] + '  →'); b.addEventListener('click', function () { activeSection = x[1]; draw(); }); shortcuts.appendChild(b);
+      });
+      welcome.appendChild(shortcuts); ed.appendChild(welcome);
+      return;
+    }
+    if (activeSection === 'brand') {
+      panel('brand', 'Brand identity', 'Your studio name appears throughout the website.', function (g) {
+        g.appendChild(field('Name (black)', data.brand, 'name')); g.appendChild(field('Second word (blue)', data.brand, 'suffix'));
+      });
+      panel('brand', 'Homepage introduction', 'The first content visitors see when they open your website.', function (g) {
+        g.appendChild(field('Small line above the headline', data.hero, 'eyebrow')); g.appendChild(field('Headline', data.hero, 'title')); g.appendChild(field('Headline ending (blue italics)', data.hero, 'accent')); g.appendChild(field('Short description', data.hero, 'sub', true)); g.appendChild(imageField('Featured artwork', data.hero, 'image', false));
+      });
+    } else if (activeSection === 'clients') {
+      panel('clients', 'Client logos', 'The trusted-by section is hidden on your website while this list is empty.', function (g) { g.appendChild(list('Client list', data.clients, { name: '', image: '' }, function (b, c) { b.appendChild(field('Client name', c, 'name')); b.appendChild(imageField('Logo', c, 'image', true)); })); });
+      panel('clients', 'Services', 'Describe the creative services you provide.', function (g) { g.appendChild(list('Services list', data.services, { title: '', text: '' }, function (b, s) { b.appendChild(field('Title', s, 'title')); b.appendChild(field('Description', s, 'text', true)); })); });
+    } else if (activeSection === 'projects') {
+      panel('projects', 'Work categories', 'Projects use the category ID. If you change an ID, reselect it on affected projects.', function (g) { g.appendChild(list('Categories', data.categories, { id: 'new', label: 'New' }, function (b, c) { b.appendChild(field('Short ID (letters only, no spaces)', c, 'id')); b.appendChild(field('Label shown on the site', c, 'label')); })); });
+      panel('projects', 'Portfolio projects', 'Add your work and assign each project to a category.', function (g) { g.appendChild(list('Projects', data.work, { title: 'New project', category: (data.categories[0] || {}).id, image: '' }, function (b, w) { b.appendChild(field('Title', w, 'title')); b.appendChild(select('Category', w, 'category', data.categories)); b.appendChild(imageField('Image', w, 'image', false)); })); });
+    } else if (activeSection === 'downloads') {
+      panel('downloads', 'Download library', 'Each item appears on your website with a download button. The section is hidden while this list is empty.', function (g) {
+        g.appendChild(list('Files and resources', data.products, function () { return { id: 'p' + Date.now().toString(36), title: 'New product', type: 'Logo', description: '', image: '', file: '', fileName: '' }; }, function (b, p) { b.appendChild(field('Title', p, 'title')); b.appendChild(field('Type (Logo, Font, Template...)', p, 'type')); b.appendChild(field('Short description', p, 'description', true)); b.appendChild(imageField('Preview image', p, 'image', false)); b.appendChild(fileField('Download file (max 50 MB)', p)); }));
+      });
+    } else if (activeSection === 'process') {
+      panel('process', 'Creative process', 'Show visitors how you take a project from idea to completion.', function (g) { g.appendChild(list('Process steps', data.steps, { title: '', text: '' }, function (b, s) { b.appendChild(field('Title', s, 'title')); b.appendChild(field('Description', s, 'text', true)); })); });
+    } else if (activeSection === 'contact') {
+      panel('contact', 'Contact information', 'Make it easy for potential clients to reach you.', function (g) {
+        g.appendChild(field('Heading', data.contact, 'heading')); g.appendChild(field('Heading ending (blue italics)', data.contact, 'accent')); g.appendChild(field('Text', data.contact, 'text', true)); g.appendChild(field('Email address', data.contact, 'email')); g.appendChild(field('WhatsApp link (https://wa.me/975XXXXXXXX)', data.contact, 'whatsapp')); g.appendChild(field('Facebook page link', data.contact, 'facebook'));
+      });
+    }
   }
 
   // ---------- top buttons ----------
@@ -179,5 +235,8 @@
     });
     $('logout').addEventListener('click', function () { Cloud.logout(); showLogin(); say('Logged out.'); });
     if (Cloud.loggedIn()) enter(); else showLogin();
-  } else draw();
+  } else {
+    draw();
+    say('Online saving is OFF: config.js has no Supabase URL and key, or config.js / cloud.js was not uploaded to GitHub. You can still click Download data.js.');
+  }
 })();
