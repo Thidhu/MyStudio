@@ -236,3 +236,8 @@ h1 em,h2 em,.tile{font-style:normal}
 body{display:flex;flex-direction:column;min-height:100vh}
 main{flex:1 0 auto;animation:pageIn .5s ease both}
 @keyframes pageIn{from{opacity:0;transform:translateY(12px)}}
+
+/* keep the home logo a true circle on every screen */
+.hero{overflow:hidden}
+.hero .disc{height:auto;aspect-ratio:1/1;align-self:center;justify-self:center;flex:none}
+.hero .disc svg,.hero .disc img{width:100%;height:auto;aspect-ratio:1/1;border-radius:50%;object-fit:cover}

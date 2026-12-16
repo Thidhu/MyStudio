@@ -43,3 +43,21 @@ body{background:var(--bg);color:var(--ink);font:14px/1.5 Inter,ui-sans-serif,sys
 
 /* site fonts */
 body,body *{font-family:"Baloo Bhaina 2","Jomolhari",system-ui,sans-serif!important}
+
+/* responsive login and admin layout */
+#login:not([hidden]){position:fixed;top:0;left:0;right:0;bottom:0;margin:auto;transform:none;width:min(380px,calc(100% - 28px));height:fit-content;max-height:calc(100% - 28px);overflow:auto}
+@media(max-width:760px){
+  html,body{height:auto;min-height:100%;overflow-x:hidden}
+  .bar{position:static;height:auto;flex-wrap:wrap;align-items:center}
+  .actions{width:100%;justify-content:flex-start}
+  .actions .b{font-size:12px;padding:9px 11px}
+  .statusline{position:static;height:auto;white-space:normal}
+  .workspace{padding-top:0}
+  .sidebar{top:0}
+  .nav-link{font-size:13px;padding:10px 14px}
+  #login:not([hidden]){position:static;margin:20px auto;max-height:none}
+  input,textarea,select,.f input,.f textarea,.f select{font-size:16px!important}
+  .row{flex-wrap:wrap}
+  .thumb{max-width:100%}
+  .page-heading{flex-wrap:wrap}
+}
