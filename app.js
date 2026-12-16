@@ -56,6 +56,15 @@
   var b = d.brand || {};
   $('logo').textContent = (b.name || '') + ' ';
   $('logo').appendChild(el('span', null, b.suffix || ''));
+  if (b.logo) {
+    var mark = img(b.logo, '');
+    mark.style.cssText = 'height:71px;width:auto;max-width:113px;object-fit:contain;vertical-align:middle;margin-right:10px';
+    $('logo').insertBefore(mark, $('logo').firstChild);
+    // Soft golden glow that brightens and fades.
+    if (mark.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) mark.animate(
+      [{ filter: 'drop-shadow(0 0 1px rgba(230,170,40,.2))' }, { filter: 'drop-shadow(0 0 10px rgba(230,170,40,.95))' }],
+      { duration: 1600, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
+  }
   document.title = (document.body.dataset.page || 'Graphic Designer in Bhutan') + ' | ' + (b.name || '') + ' ' + (b.suffix || '');
   $('copy').textContent = '© ' + new Date().getFullYear() + ' ' + b.name + ' ' + b.suffix + '. Made in Bhutan.';
 
