@@ -253,3 +253,11 @@ main{flex:1 0 auto;animation:pageIn .5s ease both}
   -webkit-mask-image:radial-gradient(farthest-side at 100% 0,#000 15%,transparent 100%);mask-image:radial-gradient(farthest-side at 100% 0,#000 15%,transparent 100%)}
 .hero .wrap{position:relative;z-index:1}
 @media(max-width:860px){.hero:before{background-size:650px auto;height:70%;opacity:.3}}
+
+/* same pattern on every page: above section backgrounds, behind the content */
+.hero:before{content:none}
+main{position:relative;isolation:isolate}
+main:before{content:"";position:absolute;top:0;right:0;z-index:1;width:min(1000px,100%);height:min(820px,100%);background:url(pattern.png) top right/1000px auto no-repeat;opacity:.38;pointer-events:none;
+  -webkit-mask-image:radial-gradient(farthest-side at 100% 0,#000 15%,transparent 100%);mask-image:radial-gradient(farthest-side at 100% 0,#000 15%,transparent 100%)}
+main .wrap{position:relative;z-index:2}
+@media(max-width:860px){main:before{background-size:650px auto;height:min(560px,100%);opacity:.3}}
