@@ -184,7 +184,7 @@
         g.appendChild(field('Name (black)', data.brand, 'name')); g.appendChild(field('Second word (blue)', data.brand, 'suffix'));
       });
       panel('brand', 'Homepage introduction', 'The first content visitors see when they open your website.', function (g) {
-        g.appendChild(field('Small line above the headline', data.hero, 'eyebrow')); g.appendChild(field('Headline', data.hero, 'title')); g.appendChild(field('Headline ending (blue italics)', data.hero, 'accent')); g.appendChild(field('Short description', data.hero, 'sub', true)); g.appendChild(imageField('Featured artwork', data.hero, 'image', false));
+        g.appendChild(field('Small line above the headline', data.hero, 'eyebrow')); g.appendChild(field('Headline', data.hero, 'title')); g.appendChild(field('Headline ending (blue italics)', data.hero, 'accent')); g.appendChild(field('Short description', data.hero, 'sub', true)); g.appendChild(imageField('First home image or logo (empty shows the lotus)', data.hero, 'image', true)); g.appendChild(imageField('Second home image or logo (takes turns with the first)', data.hero, 'image2', true));
       });
     } else if (activeSection === 'clients') {
       panel('clients', 'Client logos', 'The trusted-by section is hidden on your website while this list is empty.', function (g) { g.appendChild(list('Client list', data.clients, { name: '', image: '' }, function (b, c) { b.appendChild(field('Client name', c, 'name')); b.appendChild(imageField('Logo', c, 'image', true)); })); });
