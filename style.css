@@ -208,4 +208,3 @@ footer a:hover{color:var(--blue)}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
 .skip-link{position:fixed;left:1rem;top:-5rem;z-index:1000;background:var(--ink);color:#fff;padding:.7rem 1rem;border-radius:7px;text-decoration:none}.skip-link:focus{top:1rem}
->>>>>>> 93c3490 (Update)

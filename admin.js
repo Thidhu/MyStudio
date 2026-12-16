@@ -10,10 +10,17 @@
     return clone(window.SITE_DATA);
   }
   function say(t) { $('status').textContent = t; }
+  var dirty = false;
+  function mark(t) { var m = document.querySelector('.save-indicator'); if (m) m.textContent = t; }
+  function online() { return !!(window.Cloud && Cloud.on && Cloud.loggedIn()); }
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(data)); say('Draft saved in this browser. Click Download data.js to publish it.'); }
-    catch (e) { say('Browser storage is full (large images). Download data.js now so you do not lose changes.'); }
+    dirty = true;
+    try { localStorage.setItem(KEY, JSON.stringify(data)); }
+    catch (e) { say('Browser storage is full (large images). Click Save to website or Download data.js now so you do not lose changes.'); return; }
+    if (online()) { say('You have changes that are not on your website yet. Click Save to website to publish them.'); mark('● Unsaved changes'); }
+    else { say('Draft saved in this browser. Click Download data.js to publish it.'); mark('● Local draft'); }
   }
+  addEventListener('beforeunload', function (e) { if (dirty && online()) { e.preventDefault(); e.returnValue = ''; } });
   function el(tag, cls, text) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -42,7 +49,9 @@
       im.onload = function () {
         var k = Math.min(1, max / Math.max(im.width, im.height)), c = el('canvas');
         c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
-        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        var g = c.getContext('2d');
+        if (!keepAlpha) { g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); }
+        g.drawImage(im, 0, 0, c.width, c.height);
         var type = keepAlpha ? 'image/png' : 'image/jpeg', url = c.toDataURL(type, 0.85);
         c.toBlob(function (b) { cb(url, b); }, type, 0.85);
       };
@@ -60,7 +69,7 @@
         function set(v) { obj[key] = v; pic.src = v; pic.hidden = false; save(); }
         if (window.Cloud && Cloud.on && Cloud.loggedIn()) {
           say('Uploading image...');
-          Cloud.upload(blob, keepAlpha ? 'png' : 'jpg').then(function (pub) { set(pub); say('Image uploaded. Click Save to website to publish it.'); })
+          Cloud.ensure().then(function () { return Cloud.upload(blob, keepAlpha ? 'png' : 'jpg'); }).then(function (pub) { set(pub); say('Image uploaded. Click Save to website to publish it.'); })
             .catch(function (e) { say('Upload failed: ' + e.message); });
         } else set(url);
       });
@@ -82,7 +91,7 @@
       if (!(window.Cloud && Cloud.on && Cloud.loggedIn())) { say('To upload files, turn on online saving and log in. Or type a file link below.'); f.value = ''; return; }
       if (file.size > 50 * 1024 * 1024) { say('This file is over 50 MB. Use a smaller file or paste a link instead.'); f.value = ''; return; }
       say('Uploading ' + file.name + '...');
-      Cloud.uploadFile(file).then(function (r) {
+      Cloud.ensure().then(function () { return Cloud.uploadFile(file); }).then(function (r) {
         obj.file = r.url; obj.fileName = r.name; u.value = r.url; info.textContent = 'Current file: ' + r.name; save();
         say('File uploaded. Click Save to website to publish it.');
       }).catch(function (e) { say('Upload failed: ' + e.message); });
@@ -92,11 +101,13 @@
   }
 
   // ---------- list editor ----------
+  var openArr = null, openIdx = -1;
   function list(title, arr, blank, fill, hint) {
     var fs = el('fieldset'); fs.appendChild(el('legend', null, title));
     if (hint) fs.appendChild(el('p', 'hint', hint));
     arr.forEach(function (item, i) {
       var box = el('details', 'item'), summary = el('summary', 'item-summary');
+      if (openArr === arr && openIdx === i) box.open = true;
       var label = item.title || item.name || item.label || item.id || ('Item ' + (i + 1));
       summary.appendChild(el('strong', null, label));
       var row = el('div', 'row');
@@ -113,7 +124,8 @@
       del.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); if (confirm('Delete this item?')) { arr.splice(i, 1); save(); draw(); } });
       row.appendChild(del); summary.appendChild(row); box.appendChild(summary); fill(box, item); fs.appendChild(box);
     });
-    var add = el('button', 'add', '+ Add'); add.addEventListener('click', function () { arr.push(typeof blank === 'function' ? blank() : clone(blank)); save(); draw(); });
+    if (openArr === arr) openArr = null;
+    var add = el('button', 'add', '+ Add'); add.type = 'button'; add.addEventListener('click', function () { arr.push(typeof blank === 'function' ? blank() : clone(blank)); openArr = arr; openIdx = arr.length - 1; save(); draw(); });
     fs.appendChild(add); return fs;
   }
   function group(title, build) { var fs = el('fieldset'); fs.appendChild(el('legend', null, title)); build(fs); return fs; }
@@ -144,7 +156,8 @@
   }
   function draw() {
     ed.textContent = ''; $('admin-nav').textContent = '';
-    data.products = data.products || [];
+    ['clients', 'services', 'categories', 'work', 'steps', 'products'].forEach(function (k) { data[k] = data[k] || []; });
+    ['brand', 'hero', 'contact'].forEach(function (k) { data[k] = data[k] || {}; });
     sections.forEach(navButton);
     var current = sections.filter(function (s) { return s.id === activeSection; })[0] || sections[0];
     $('page-title').textContent = current.label;
@@ -212,25 +225,30 @@
     r.readAsText(f); this.value = '';
   });
   $('reset').addEventListener('click', function () {
-    if (!confirm('Throw away the draft and go back to the data.js on this server?')) return;
+    if (!confirm('Throw away your unsaved changes and go back to the live version?')) return;
     try { localStorage.removeItem(KEY); } catch (e) {}
+    if (online()) {
+      Cloud.load().then(function (r) { data = r && r.brand ? r : clone(window.SITE_DATA); dirty = false; draw(); mark('● Connected'); say('Draft cleared. Showing what is live on your website.'); })
+        .catch(function (e) { say('Could not load: ' + e.message); });
+      return;
+    }
     data = clone(window.SITE_DATA); draw(); say('Draft cleared.');
   });
 
   function enter() {
-    $('login').hidden = true; $('publish').hidden = false; $('logout').hidden = false;
+    $('login').hidden = true; $('publish').hidden = false; $('logout').hidden = false; document.body.classList.remove('locked');
     say('Loading your site...');
-    Cloud.load().then(function (r) { data = r && r.brand ? r : clone(window.SITE_DATA); draw(); say('Logged in. Changes go live when you click Save to website.'); })
+    Cloud.load().then(function (r) { data = r && r.brand ? r : clone(window.SITE_DATA); draw(); dirty = false; mark('● Connected'); say('Logged in. Changes go live when you click Save to website.'); })
       .catch(function (e) { say('Could not load: ' + e.message); });
   }
-  function showLogin() { ed.textContent = ''; $('login').hidden = false; $('publish').hidden = true; $('logout').hidden = true; }
+  function showLogin() { document.body.classList.add('locked'); ed.textContent = ''; $('login').hidden = false; $('publish').hidden = true; $('logout').hidden = true; }
   if (window.Cloud && Cloud.on) {
-    function doLogin() { say('Logging in...'); Cloud.login($('em').value.trim(), $('pw').value).then(enter).catch(function (e) { say(e.message); }); }
+    var doLogin = function () { var email = $('em').value.trim(); var password = $('pw').value; if (!email || !password) { say('Enter your email address and password.'); return; } say('Logging in...'); Cloud.login(email, password).then(enter).catch(function (e) { say(e.message); }); };
     $('go').addEventListener('click', doLogin);
     $('pw').addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
     $('publish').addEventListener('click', function () {
       say('Saving...');
-      Cloud.save(data).then(function () { say('Saved. Your website is updated.'); })
+      Cloud.ensure().then(function () { return Cloud.save(data); }).then(function () { dirty = false; mark('● Published'); say('Saved. Your website is updated.'); })
         .catch(function (e) { say(e.message); if (/log in again/i.test(e.message)) { Cloud.logout(); showLogin(); } });
     });
     $('logout').addEventListener('click', function () { Cloud.logout(); showLogin(); say('Logged out.'); });

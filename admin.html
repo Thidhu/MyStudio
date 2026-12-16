@@ -23,8 +23,8 @@
 <div class="statusline" id="status" role="status">Edit your website content. Changes are saved as a draft in this browser.</div>
 <section id="login" class="login" hidden>
   <h2>Log in</h2>
-  <label class="f">Email<input id="em" type="email" autocomplete="username"></label>
-  <label class="f">Password<input id="pw" type="password" autocomplete="current-password"></label>
+  <label class="f" for="em">Email<input id="em" name="email" type="email" autocomplete="username" inputmode="email" required></label>
+  <label class="f" for="pw">Password<input id="pw" name="password" type="password" autocomplete="current-password" required></label>
   <button class="b main" id="go">Log in</button>
 </section>
 <div class="workspace">

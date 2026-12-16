@@ -129,7 +129,7 @@
 <<<<<<< HEAD
 =======
   var prods = d.products || [], cards = [];
-  if (!prods.length) { $('downloads').hidden = true; $('navDl').hidden = true; }
+  if (!prods.length) { $('downloads').hidden = true; $('navDl').parentNode.hidden = true; }
   prods.forEach(function (p) {
     var card = el('article', 'prod'), pv = el('div', 'pv');
     if (p.image) pv.appendChild(img(p.image, p.title)); else pv.textContent = p.type || 'File';
@@ -145,8 +145,8 @@
     else { btn.removeAttribute('href'); btn.setAttribute('aria-disabled', 'true'); btn.classList.add('disabled'); btn.textContent = 'File unavailable'; }
     function show(n) { cnt.textContent = n + (Number(n) === 1 ? ' download' : ' downloads'); }
     btn.addEventListener('click', function () {
-      if (!(window.Cloud && Cloud.on) || !p.id) return;
-      Cloud.hit(p.id).then(function (n) { if (n !== null && n !== undefined) show(n); });
+      if (!(window.Cloud && Cloud.on) || !p.id || !btn.getAttribute('href')) return;
+      Cloud.hit(p.id).then(function (n) { if (n) show(n); });
     });
     row.appendChild(btn); row.appendChild(cnt); card.appendChild(row); $('prods').appendChild(card);
     cards.push({ p: p, show: show });
@@ -157,9 +157,9 @@
   var c = d.contact || {};
   withAccent($('ctaTitle'), c.heading, c.accent);
   $('ctaText').textContent = c.text || '';
-  if (c.email) { var m = el('a', 'btn fill', 'Email me'); m.href = 'mailto:' + c.email; $('ctaBtns').appendChild(m); }
-  if (c.whatsapp) { var w = el('a', 'btn ghost', 'Message on WhatsApp'); w.href = safe(c.whatsapp); $('ctaBtns').appendChild(w); }
-  if (c.facebook) { var fb = el('a', null, 'Facebook'); fb.href = safe(c.facebook); $('foot').appendChild(fb); }
+  if (c.email && c.email !== 'you@example.com') { var m = el('a', 'btn fill', 'Email me'); m.href = 'mailto:' + c.email; $('ctaBtns').appendChild(m); }
+  if (c.whatsapp && !/^https:\/\/wa\.me\/?$/.test(c.whatsapp.trim())) { var w = el('a', 'btn ghost', 'Message on WhatsApp'); w.href = safe(c.whatsapp); $('ctaBtns').appendChild(w); }
+  if (c.facebook && !/^https:\/\/(www\.)?facebook\.com\/?$/.test(c.facebook.trim())) { var fb = el('a', null, 'Facebook'); fb.href = safe(c.facebook); $('foot').appendChild(fb); }
   }
   var C = window.Cloud;
   if (C && C.on) C.load().then(function (r) { start(r && r.brand ? r : window.SITE_DATA); }).catch(function () { start(window.SITE_DATA); });
