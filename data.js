@@ -38,7 +38,7 @@ window.SITE_DATA = {
     "heading": "Have a project in",
     "accent": "mind?",
     "text": "Tell me what you’re making. I’ll reply with ideas, a clear quote and a timeline.",
-    "email": "you@example.com",
+    "email": "thinleywangchuk478@gmail.com",
     "whatsapp": "https://wa.me/",
     "facebook": "https://facebook.com/"
   }
