@@ -210,15 +210,12 @@ footer a:hover{color:var(--blue)}
 .disc:before,.disc:after{content:"";position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(49,92,73,.35);animation:ripple 7s ease-out infinite both}
 .disc:after{animation-delay:3.5s}
 @keyframes ripple{from{transform:scale(1);opacity:.8}to{transform:scale(1.28);opacity:0}}
-/* lotus: blooms once, then a slow wave opens and closes the petals */
-.petal,.bud{transform-box:view-box;transform-origin:50% 50%}
-.petal{animation:bloom 1.5s cubic-bezier(.2,.8,.25,1.15) calc(var(--d) + var(--i)*.07s) both,breathe 6s ease-in-out calc(2.4s + var(--d) + var(--i)*.4s) infinite}
-.bud{animation:bud 6s ease-in-out 2.4s infinite}
-@keyframes bloom{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
-@keyframes breathe{50%{transform:scale(.84)}}
-@keyframes bud{50%{transform:scale(1.18)}}
+/* home logo: zooms into view, then gently zooms in and out */
+.hero .disc svg,.hero .disc img{animation:zoomIn 1.4s cubic-bezier(.2,.8,.2,1) both,zoomPulse 5s ease-in-out 1.4s infinite}
+@keyframes zoomIn{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes zoomPulse{50%{transform:scale(1.07)}}
 @media(max-width:860px){.hero .disc{width:min(72vw,330px)}}
-@media(prefers-reduced-motion:reduce){.petal,.bud{animation:none}.disc:before,.disc:after{display:none}}
+@media(prefers-reduced-motion:reduce){.disc:before,.disc:after{display:none}}
 
 /* fonts: Baloo Bhaina 2, with Jomolhari picking up Dzongkha characters */
 :root{--serif:"Baloo Bhaina 2","Jomolhari",system-ui,sans-serif;--sans:"Baloo Bhaina 2","Jomolhari",system-ui,sans-serif}
@@ -232,3 +229,10 @@ h1 em,h2 em,.tile{font-style:normal}
 .pv img{display:block;width:100%;height:100%;padding:0;object-fit:cover}
 .pv:has(img):after,.tile:before{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(10,22,15,.5),transparent 55%);z-index:1;pointer-events:none}
 .tile:after{z-index:2}
+
+/* smooth movement between pages */
+@view-transition{navigation:auto}
+.top{view-transition-name:site-header}
+body{display:flex;flex-direction:column;min-height:100vh}
+main{flex:1 0 auto;animation:pageIn .5s ease both}
+@keyframes pageIn{from{opacity:0;transform:translateY(12px)}}

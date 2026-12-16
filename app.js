@@ -4,7 +4,7 @@
   if (/[?&]preview/.test(location.search)) {
     try { var s = localStorage.getItem('thinleyDraft'); if (s) d = JSON.parse(s); } catch (e) {}
   }
-  var $ = function (id) { return document.getElementById(id); };
+  var $ = function (id) { return document.getElementById(id) || document.createElement('div'); };
   function el(tag, cls, text) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -49,27 +49,14 @@
       }
     });
   }
-  // Keep the current section reflected in the desktop navigation.
-  if ('IntersectionObserver' in window) {
-    var navLinks = Array.prototype.slice.call(document.querySelectorAll('#mainNav a[href^="#"]'));
-    var sections = navLinks.map(function (link) { return document.querySelector(link.getAttribute('href')); }).filter(Boolean);
-    var observer = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (!entry.isIntersecting) return;
-        navLinks.forEach(function (link) {
-          var active = link.getAttribute('href') === '#' + entry.target.id;
-          if (active) link.classList.add('on'); else link.classList.remove('on');
-          if (active) link.setAttribute('aria-current', 'location'); else link.removeAttribute('aria-current');
-        });
-      });
-    }, { rootMargin: '-25% 0px -60% 0px', threshold: 0 });
-    sections.forEach(function (section) { observer.observe(section); });
-  }
+  if (/[?&]preview/.test(location.search)) document.querySelectorAll('a[href$=".html"]').forEach(function (l) {
+    if (l.id !== 'adminLink') l.href = l.getAttribute('href') + '?preview=1';
+  });
 
   var b = d.brand || {};
   $('logo').textContent = (b.name || '') + ' ';
   $('logo').appendChild(el('span', null, b.suffix || ''));
-  document.title = 'Graphic Designer in Bhutan | ' + (b.name || '') + ' ' + (b.suffix || '');
+  document.title = (document.body.dataset.page || 'Graphic Designer in Bhutan') + ' | ' + (b.name || '') + ' ' + (b.suffix || '');
   $('copy').textContent = '© ' + new Date().getFullYear() + ' ' + b.name + ' ' + b.suffix + '. Made in Bhutan.';
 
   var h = d.hero || {};
@@ -121,7 +108,7 @@
   });
 
   var prods = d.products || [], cards = [];
-  if (!prods.length) { $('downloads').hidden = true; $('navDl').parentNode.hidden = true; }
+  if (!prods.length) $('prods').appendChild(el('p', null, 'New downloads are coming soon.'));
   prods.forEach(function (p) {
     var card = el('article', 'prod'), pv = el('div', 'pv');
     if (p.image) pv.appendChild(img(p.image, p.title)); else pv.textContent = p.type || 'File';
@@ -148,13 +135,30 @@
   var c = d.contact || {};
   withAccent($('ctaTitle'), c.heading, c.accent);
   $('ctaText').textContent = c.text || '';
-  if (c.email && c.email !== 'you@example.com') { var m = el('a', 'btn fill', 'Email me'); m.href = 'mailto:' + c.email; $('ctaBtns').appendChild(m); }
-  if (c.whatsapp && !/^https:\/\/wa\.me\/?$/.test(c.whatsapp.trim())) { var w = el('a', 'btn ghost', 'Message on WhatsApp'); w.href = safe(c.whatsapp); $('ctaBtns').appendChild(w); }
+  // My contact details. A real value saved in the admin page replaces the one here.
+  function pick(v, mine) { v = String(v || '').trim(); return !v || v === 'you@example.com' || /^https:\/\/wa\.me\/?$/.test(v) ? mine : v; }
+  var phone = pick(c.phone, '17272018');
+  [['Email me', 'mailto:' + pick(c.email, 'thinleywangchuk478@gmail.com')],
+   ['WhatsApp', safe(pick(c.whatsapp, 'https://wa.me/97517272018?s=p'))],
+   ['Telegram', safe(pick(c.telegram, 'https://t.me/Thinley_478'))],
+   ['Call ' + phone, 'tel:+975' + phone.replace(/\D/g, '').replace(/^975/, '')]
+  ].forEach(function (x, i) {
+    var a = el('a', 'btn ' + (i ? 'ghost' : 'fill'), x[0]); a.href = x[1];
+    if (/^https:/.test(x[1])) { a.target = '_blank'; a.rel = 'noopener'; }
+    $('ctaBtns').appendChild(a);
+  });
   if (c.facebook && !/^https:\/\/(www\.)?facebook\.com\/?$/.test(c.facebook.trim())) { var fb = el('a', null, 'Facebook'); fb.href = safe(c.facebook); $('foot').appendChild(fb); }
   }
-  var C = window.Cloud;
-  if (C && C.on) C.load().then(function (r) { start(r && r.brand ? r : window.SITE_DATA); }).catch(function () { start(window.SITE_DATA); });
-  else start(window.SITE_DATA);
+  // Saved copy lets the next page appear at once; fresh data is fetched for the page after.
+  var C = window.Cloud, KEY = 'siteCache', cached = null;
+  try { cached = JSON.parse(sessionStorage.getItem(KEY)); } catch (e) {}
+  if (!(C && C.on)) return start(window.SITE_DATA);
+  if (cached) start(cached);
+  C.load().then(function (r) {
+    var d = r && r.brand ? r : window.SITE_DATA;
+    try { sessionStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {}
+    if (!cached) start(d);
+  }).catch(function () { if (!cached) start(window.SITE_DATA); });
 })();
 
 // Green ring that glides after the mouse (desktop only)
