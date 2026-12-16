@@ -40,3 +40,6 @@ body{background:var(--bg);color:var(--ink);font:14px/1.5 Inter,ui-sans-serif,sys
 .login .f input{display:block;width:100%;margin-top:4px;padding:10px 12px;font:inherit;font-size:14px;color:var(--ink);border:1px solid #cfd5e3;border-radius:8px}
 .login .b{width:100%;padding:10px}
 .locked .workspace{visibility:hidden}
+
+/* site fonts */
+body,body *{font-family:"Baloo Bhaina 2","Jomolhari",system-ui,sans-serif!important}
