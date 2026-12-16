@@ -54,6 +54,7 @@
   });
 
   var b = d.brand || {};
+  siteExtras(d);
   $('logo').textContent = (b.name || '') + ' ';
   $('logo').appendChild(el('span', null, b.suffix || ''));
   if (b.logo) {
@@ -196,3 +197,73 @@
     requestAnimationFrame(loop);
   })();
 })();
+
+
+/* Search, quick links, and today's date and time */
+function siteExtras(d) {
+  function make(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+  var css = make('style');
+  css.textContent = 'body,p,li{line-height:1.45}body h1,body .hero h1,body h2{line-height:1.05}body h3{line-height:1.2}'
+    + 'nav .find{position:relative;flex:0 1 200px;min-width:120px;margin:0 0 0 auto}.find input{box-sizing:border-box;width:100%;padding:10px 16px;font:16px inherit;border:1px solid #cfdad2;border-radius:99px;background:#fff;color:#1e211f}'
+    + '@media(max-width:860px){nav .find{order:10;flex:1 1 100%;margin:0}}'
+    + '@media(min-width:861px){nav>ul{margin-left:auto}nav .find{margin:0 0 0 12px}}'
+    + '.hits{position:absolute;right:0;top:100%;width:max(100%,260px);background:#fff;border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.15);max-height:300px;overflow:auto}.hits a,.hits p{display:block;margin:0;padding:10px 18px;color:#1e211f;text-decoration:none}.hits a:hover,.hits a:focus{background:#eef3ef}'
+    + '.extra{text-align:center;margin:0 auto 1.5rem;padding:0 16px}.extra nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:8px 0 16px}.extra nav a{padding:7px 14px;border:1px solid #cfdad2;border-radius:99px;background:#fff;color:#315c49;text-decoration:none}';
+  document.head.appendChild(css);
+
+  var foot = document.querySelector('footer'), extra = make('div', 'extra'), clock = make('div');
+  var links = String((d.brand || {}).links || '').split('\n').map(function (line) {
+    var at = line.search(/https?:\/\//);
+    if (at < 0) return null;
+    var url = line.slice(at).trim();
+    return { url: url, name: line.slice(0, at).replace(/[|\s:-]+$/, '') || url.replace(/^https?:\/\/(www\.)?/, '').split('/')[0] };
+  }).filter(Boolean);
+  function outside(l) { var a = make('a', '', l.name); a.href = l.url; a.target = '_blank'; a.rel = 'noopener'; return a; }
+  if (links.length) {
+    extra.appendChild(make('strong', '', 'Quick links'));
+    var nav = make('nav'); links.forEach(function (l) { nav.appendChild(outside(l)); }); extra.appendChild(nav);
+  }
+  extra.appendChild(clock);
+  if (foot) foot.insertBefore(extra, foot.firstChild);
+  function tick() {
+    var now = new Date(), z = { timeZone: 'Asia/Thimphu' };
+    clock.textContent = now.toLocaleDateString('en-GB', Object.assign({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }, z))
+      + '  •  ' + now.toLocaleTimeString('en-US', z) + ' (Bhutan time)';
+  }
+  tick(); setInterval(tick, 1000);
+
+  var bar = document.querySelector('.top nav');
+  if (!bar) return;
+  var items = [];
+  ['Home|index.html', 'Services|services.html', 'Work|work.html', 'Downloads|downloads.html', 'Contact|contact.html'].forEach(function (p) {
+    items.push({ name: p.split('|')[0], url: p.split('|')[1] });
+  });
+  [['products', 'downloads.html'], ['services', 'services.html'], ['work', 'work.html']].forEach(function (g) {
+    (d[g[0]] || []).forEach(function (x) {
+      var name = x.title || x.name;
+      if (name) items.push({ name: name, more: name + ' ' + (x.desc || x.description || x.text || ''), url: g[1] });
+    });
+  });
+  links.forEach(function (l) { items.push({ name: l.name, url: l.url, out: true }); });
+  var box = make('div', 'find'), input = make('input'), hits = make('div', 'hits');
+  input.type = 'search'; input.placeholder = 'Search this site…'; input.setAttribute('aria-label', 'Search this site');
+  input.oninput = function () {
+    var q = input.value.trim().toLowerCase();
+    hits.textContent = '';
+    if (!q) return;
+    var found = items.filter(function (x) { return (x.more || x.name).toLowerCase().indexOf(q) > -1; }).slice(0, 8);
+    found.forEach(function (x) {
+      if (x.out) return hits.appendChild(outside(x));
+      var a = make('a', '', x.name); a.href = x.url; hits.appendChild(a);
+    });
+    if (!found.length) hits.appendChild(make('p', '', 'Nothing found.'));
+  };
+  input.onkeydown = function (e) {
+    if (e.key === 'Enter' && hits.querySelector('a')) hits.querySelector('a').click();
+    if (e.key === 'Escape') { input.value = ''; hits.textContent = ''; }
+  };
+  box.appendChild(input); box.appendChild(hits);
+  var start = bar.querySelector(':scope > a.btn');
+  if (start) start.remove();
+  bar.appendChild(box);
+}
