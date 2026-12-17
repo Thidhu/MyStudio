@@ -245,6 +245,28 @@ function siteExtras(d) {
     });
   });
   links.forEach(function (l) { items.push({ name: l.name, url: l.url, out: true }); });
+  var here = document.body.dataset.page === 'Tutorials';
+  var menu = bar.querySelector('ul');
+  if (menu) {
+    var li = make('li'), tab = make('a', here ? 'on' : '', 'Tutorials');
+    tab.href = 'tutorials.html'; li.appendChild(tab); menu.insertBefore(li, menu.lastElementChild);
+  }
+  var list = document.getElementById('videos');
+  String((d.brand || {}).videos || '').split('\n').forEach(function (line) {
+    var id = (line.match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/|live\/)([\w-]{11})/) || [])[1];
+    if (!id) return;
+    var name = line.slice(0, line.search(/https?:\/\//)).replace(/[|\s:-]+$/, '') || 'Tutorial video';
+    items.push({ name: name, url: 'tutorials.html' });
+    if (!list) return;
+    var card = make('div'), frame = make('iframe');
+    frame.src = 'https://www.youtube-nocookie.com/embed/' + id;
+    frame.title = name; frame.loading = 'lazy'; frame.allowFullscreen = true;
+    frame.allow = 'encrypted-media; picture-in-picture; fullscreen';
+    frame.style.cssText = 'display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:14px';
+    card.appendChild(frame); card.appendChild(make('h3', '', name)); list.appendChild(card);
+  });
+  if (list && !list.firstChild) list.appendChild(make('p', '', 'Tutorial videos are coming soon.'));
+
   var box = make('div', 'find'), input = make('input'), hits = make('div', 'hits');
   input.type = 'search'; input.placeholder = 'Search this site…'; input.setAttribute('aria-label', 'Search this site');
   input.oninput = function () {
