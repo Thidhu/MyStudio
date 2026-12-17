@@ -59,13 +59,13 @@
     };
     r.readAsDataURL(file);
   }
-  function imageField(label, obj, key, keepAlpha) {
+  function imageField(label, obj, key, keepAlpha, max) {
     var w = el('div', 'f', label), pic = el('img', 'thumb');
     pic.alt = ''; pic.hidden = !obj[key]; pic.src = obj[key] || '';
     var f = el('input'); f.type = 'file'; f.accept = 'image/*';
     f.addEventListener('change', function () {
       if (!f.files[0]) return;
-      resize(f.files[0], keepAlpha ? 500 : 1200, keepAlpha, function (url, blob) {
+      resize(f.files[0], max || (keepAlpha ? 500 : 1200), keepAlpha, function (url, blob) {
         function set(v) { obj[key] = v; pic.src = v; pic.hidden = false; save(); }
         if (window.Cloud && Cloud.on && Cloud.loggedIn()) {
           say('Uploading image...');
@@ -181,7 +181,7 @@
     }
     if (activeSection === 'brand') {
       panel('brand', 'Brand identity', 'Your studio name appears throughout the website.', function (g) {
-        g.appendChild(field('Name (black)', data.brand, 'name')); g.appendChild(field('Second word (blue)', data.brand, 'suffix')); g.appendChild(field('Tutorial videos: one per line, for example  How to install the font | https://youtu.be/...', data.brand, 'videos', true)); g.appendChild(field('Quick links: one per line, for example  Dzongkha Dictionary | https://example.com', data.brand, 'links', true)); g.appendChild(imageField('Header logo (shown before the name)', data.brand, 'logo', true));
+        g.appendChild(field('Name (black)', data.brand, 'name')); g.appendChild(field('Second word (blue)', data.brand, 'suffix')); g.appendChild(imageField('Site background (replaces the cloud pattern)', data.brand, 'siteBg', true, 1600)); g.appendChild(imageField('TL Hub logo', data.brand, 'tlLogo', true)); g.appendChild(imageField('TL Hub background', data.brand, 'tlBg', false)); g.appendChild(field('Tutorial videos: one per line, for example  How to install the font | https://youtu.be/...', data.brand, 'videos', true)); g.appendChild(field('Quick links: one per line, for example  Dzongkha Dictionary | https://example.com', data.brand, 'links', true)); g.appendChild(imageField('Header logo (shown before the name)', data.brand, 'logo', true));
       });
       panel('brand', 'Homepage introduction', 'The first content visitors see when they open your website.', function (g) {
         g.appendChild(field('Small line above the headline', data.hero, 'eyebrow')); g.appendChild(field('Headline', data.hero, 'title')); g.appendChild(field('Headline ending (blue italics)', data.hero, 'accent')); g.appendChild(field('Short description', data.hero, 'sub', true)); g.appendChild(imageField('First home image or logo (empty shows the lotus)', data.hero, 'image', true)); g.appendChild(imageField('Second home image or logo (takes turns with the first)', data.hero, 'image2', true));

@@ -251,6 +251,31 @@ function siteExtras(d) {
     var li = make('li'), tab = make('a', here ? 'on' : '', 'Tutorials');
     tab.href = 'tutorials.html'; li.appendChild(tab); menu.insertBefore(li, menu.lastElementChild);
   }
+  if (menu) {
+    var hub = make('li'), link = make('a', document.body.dataset.page === 'TL Hub' ? 'on' : '', 'TL Hub');
+    link.href = 'tlhub.html'; hub.appendChild(link); menu.insertBefore(hub, menu.lastElementChild);
+    css.textContent += '@media(min-width:861px) and (max-width:1200px){nav ul{gap:.7rem}nav ul a{font-size:.9rem}}';
+  }
+  items.push({ name: 'TL Hub (SherigSpace)', more: 'tl hub teaching learning platform sherigspace', url: 'tlhub.html' });
+  // My own background and TL Hub artwork from the admin page.
+  var own = d.brand || {};
+  if (own.siteBg) css.textContent += 'main:before{background-image:url("' + encodeURI(decodeURI(own.siteBg)) + '")}';
+  var art = document.querySelector('.tl svg');
+  if (art) {
+    var pictureOf = function (src, x, y, w, h, fit) {
+      var p = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+      [['href', src], ['x', x], ['y', y], ['width', w], ['height', h], ['preserveAspectRatio', fit]].forEach(function (a) { p.setAttribute(a[0], a[1]); });
+      return p;
+    };
+    if (own.tlBg) {
+      var circles = art.querySelector('g[opacity]'), shade = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      shade.setAttribute('width', 800); shade.setAttribute('height', 450); shade.setAttribute('fill', 'rgba(8,25,16,.45)');
+      art.insertBefore(pictureOf(own.tlBg, 0, 0, 800, 450, 'xMidYMid slice'), circles);
+      art.insertBefore(shade, circles); circles.remove();
+    }
+    var book = art.querySelector('g[stroke]');
+    if (own.tlLogo && book) book.replaceWith(pictureOf(own.tlLogo, 290, 28, 220, 140, 'xMidYMid meet'));
+  }
   var list = document.getElementById('videos');
   String((d.brand || {}).videos || '').split('\n').forEach(function (line) {
     var id = (line.match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/|live\/)([\w-]{11})/) || [])[1];
