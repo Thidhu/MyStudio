@@ -296,3 +296,6 @@ nav ul a.give:hover,nav ul a.give.on{background:var(--blue);color:var(--blue-ink
 .give-fund{background:linear-gradient(160deg,rgba(230,170,40,.12),transparent 55%),var(--bg)}
 #support{text-align:center}
 #support img{width:min(240px,100%);border-radius:14px;border:1px solid var(--line)}
+
+/* document previews show the top of the page */
+.pv.doc img{object-position:top}

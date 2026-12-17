@@ -88,6 +88,22 @@
         method: 'POST', headers: hdr(true, { 'Content-Type': file.type || 'application/octet-stream' }), body: file
       }).then(check).then(function () { return { url: base() + '/storage/v1/object/public/site-files/' + name, name: file.name }; });
     },
+    // ----- uploaded files (owner only; needs setup-library.sql) -----
+    fileUrl: function (bucket, name) { return base() + '/storage/v1/object/public/' + bucket + '/' + encodeURIComponent(name); },
+    listFiles: function (bucket) {
+      return ensure().then(function () {
+        return fetch(base() + '/storage/v1/object/list/' + bucket, {
+          method: 'POST', headers: hdr(true, { 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ prefix: '', limit: 500, offset: 0, sortBy: { column: 'created_at', order: 'desc' } })
+        });
+      }).then(check).then(function (r) { return r.json(); })
+        .then(function (rows) { return rows.filter(function (x) { return x.id && x.name && x.name.charAt(0) !== '.'; }); });
+    },
+    removeFile: function (bucket, name) {
+      return ensure().then(function () {
+        return fetch(base() + '/storage/v1/object/' + bucket + '/' + encodeURIComponent(name), { method: 'DELETE', headers: hdr(true) });
+      }).then(check);
+    },
     // ----- contributions sent by visitors (owner only) -----
     contribList: function () {
       return ensure().then(function () {

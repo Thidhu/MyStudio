@@ -130,7 +130,17 @@
   if (!prods.length) $('prods').appendChild(el('p', null, 'New downloads are coming soon.'));
   prods.forEach(function (p) {
     var card = el('article', 'prod'), pv = el('div', 'pv');
-    if (p.image) pv.appendChild(img(p.image, p.title)); else pv.textContent = p.type || 'File';
+    var ext = (String(p.fileName || p.file || '').split('?')[0].match(/\.([a-z0-9]{2,5})$/i) || [])[1] || '', fsrc = safeFile(p.file);
+    if (p.image) { pv.appendChild(img(p.image, p.title)); if (p.autoThumb) pv.classList.add('doc'); }
+    else if (/^(png|jpe?g|gif|webp|avif)$/i.test(ext) && fsrc) pv.appendChild(img(fsrc, p.title));
+    else {
+      pv.textContent = ext ? ext.toUpperCase() : (p.type || 'File');
+      // Older PDFs without a saved preview: draw page 1 when the card scrolls into view.
+      if (/^pdf$/i.test(ext) && fsrc && window.Thumbs) (function (box, src, title) {
+        function draw() { Thumbs.pdf(src, 500).then(function (t) { box.textContent = ''; box.classList.add('doc'); box.appendChild(img(t.url, title)); }).catch(function () {}); }
+        if ('IntersectionObserver' in window) { var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { io.disconnect(); draw(); } }); io.observe(box); } else draw();
+      })(pv, fsrc, p.title);
+    }
     card.appendChild(pv);
     if (p.type) card.appendChild(el('span', 'tag', p.type));
     card.appendChild(el('h3', null, p.title));

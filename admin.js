@@ -74,6 +74,7 @@
         } else set(url);
       });
     });
+    f.addEventListener('change', function () { obj.autoThumb = false; });
     var u = el('input'); u.placeholder = 'or type an image link or file path (https://... or images/logo.png)';
     u.value = obj[key] && !/^data:/.test(obj[key]) ? obj[key] : '';
     u.addEventListener('input', function () { obj[key] = u.value; pic.src = u.value; pic.hidden = !u.value; save(); });
@@ -82,22 +83,78 @@
     w.appendChild(pic); w.appendChild(f); w.appendChild(u); w.appendChild(rm); return w;
   }
 
+  // ---------- previews (thumbnails) ----------
+  function isPdf(n) { return /\.pdf($|\?)/i.test(n || ''); }
+  function isImg(n) { return /\.(png|jpe?g|gif|webp|avif)($|\?)/i.test(n || ''); }
+  function cleanName(n) { return String(n || '').replace(/^[a-z0-9]{8}-/, ''); }
+  function fmtSize(n) { n = Number(n) || 0; return n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+  function imgThumb(src) {
+    return (typeof src === 'string' ? fetch(src).then(function (r) { return r.blob(); }) : Promise.resolve(src)).then(function (b) {
+      return new Promise(function (ok) { resize(b, 600, false, function (url, blob) { ok({ url: url, blob: blob }); }); });
+    });
+  }
+  function reopen(obj) { openArr = data.products; openIdx = data.products.indexOf(obj); draw(); }
+  // Makes a preview picture from a PDF (first page) or an image file and stores it as the item's preview.
+  function autoPreview(obj, src, name) {
+    var make = null;
+    try {
+      if (isPdf(name)) { if (!window.Thumbs) { say('Preview maker not loaded: upload thumbs.js and the new admin.html, then refresh the page (Ctrl+F5).'); return Promise.resolve(false); } make = Thumbs.pdf(src, 600); }
+      else if (isImg(name)) make = imgThumb(src);
+    } catch (e) { say('Could not make a preview: ' + e.message); return Promise.resolve(false); }
+    if (!make) { say('No automatic preview for this file type. Upload a preview image instead.'); return Promise.resolve(false); }
+    say('Making a preview...');
+    return make.then(function (r) {
+      function done(v) { obj.image = v; obj.autoThumb = true; save(); return true; }
+      if (online()) return Cloud.ensure().then(function () { return Cloud.upload(r.blob, 'jpg'); }).then(done);
+      return done(r.url);
+    }).catch(function (e) { console.error(e); say('Could not make a preview: ' + (e && e.message || e) + '. You can upload a preview image yourself.'); return false; });
+  }
+
   function fileField(label, obj) {
     var w = el('div', 'f', label), info = el('div', 'hint', obj.file ? 'Current file: ' + (obj.fileName || obj.file) : 'No file yet');
     var f = el('input'); f.type = 'file';
     var u = el('input'); u.placeholder = 'or type a file link or path (https://... or files/logo.zip)'; u.value = obj.file || '';
+    // Sets the file, then makes a preview automatically unless a custom preview image was added by hand.
+    function chosen(url, name, src) {
+      obj.file = url; obj.fileName = name; u.value = url; info.textContent = 'Current file: ' + name; save();
+      var auto = (!obj.image || obj.autoThumb) ? autoPreview(obj, src, name) : Promise.resolve(false);
+      return auto.then(function (ok) {
+        if (ok) { reopen(obj); say('File and preview are ready. Click Save to website to publish them.'); }
+        else say('File added. Click Save to website to publish it.');
+      });
+    }
     f.addEventListener('change', function () {
       var file = f.files[0]; if (!file) return;
       if (!(window.Cloud && Cloud.on && Cloud.loggedIn())) { say('To upload files, turn on online saving and log in. Or type a file link below.'); f.value = ''; return; }
       if (file.size > 50 * 1024 * 1024) { say('This file is over 50 MB. Use a smaller file or paste a link instead.'); f.value = ''; return; }
       say('Uploading ' + file.name + '...');
-      Cloud.ensure().then(function () { return Cloud.uploadFile(file); }).then(function (r) {
-        obj.file = r.url; obj.fileName = r.name; u.value = r.url; info.textContent = 'Current file: ' + r.name; save();
-        say('File uploaded. Click Save to website to publish it.');
-      }).catch(function (e) { say('Upload failed: ' + e.message); });
+      Cloud.ensure().then(function () { return Cloud.uploadFile(file); }).then(function (r) { return chosen(r.url, r.name, file); })
+        .catch(function (e) { say('Upload failed: ' + e.message); });
     });
     u.addEventListener('input', function () { obj.file = u.value; save(); });
-    w.appendChild(info); w.appendChild(f); w.appendChild(u); return w;
+    var pick = el('button', 'mini', 'Choose from uploaded files'); pick.type = 'button';
+    pick.addEventListener('click', function () {
+      if (!online()) { say('Log in with online saving turned on to see your uploaded files.'); return; }
+      pick.disabled = true; say('Loading your uploaded files...');
+      Cloud.listFiles('site-files').then(function (rows) {
+        pick.remove();
+        var s = el('select'), o0 = el('option', null, rows.length ? 'Select a file...' : 'No uploaded files yet'); o0.value = ''; s.appendChild(o0);
+        rows.forEach(function (r) { var o = el('option', null, cleanName(r.name) + (r.metadata ? ' (' + fmtSize(r.metadata.size) + ')' : '')); o.value = r.name; s.appendChild(o); });
+        s.addEventListener('change', function () { if (s.value) { var url = Cloud.fileUrl('site-files', s.value); chosen(url, cleanName(s.value), url); } });
+        w.appendChild(s); say('Pick a file from the list.');
+      }).catch(function (e) { pick.disabled = false; say('Could not load files: ' + e.message + ' (Run setup-library.sql in Supabase if you have not yet.)'); });
+    });
+    w.appendChild(info); w.appendChild(f); w.appendChild(u); w.appendChild(pick); return w;
+  }
+  function previewButton(p) {
+    var b = el('button', 'mini', 'Make preview from the file'); b.type = 'button';
+    b.addEventListener('click', function () {
+      var n = isPdf(p.fileName) || isImg(p.fileName) ? p.fileName : p.file;
+      if (!p.file) { say('Add a download file first.'); return; }
+      if (!isPdf(n) && !isImg(n)) { say('Automatic previews work for PDF and image files. For other files, upload a preview image.'); return; }
+      autoPreview(p, p.file, n).then(function (ok) { if (ok) { reopen(p); say('Preview made. Click Save to website to publish it.'); } });
+    });
+    return b;
   }
 
   // ---------- list editor ----------
@@ -109,7 +166,11 @@
       var box = el('details', 'item'), summary = el('summary', 'item-summary');
       if (openArr === arr && openIdx === i) box.open = true;
       var label = item.title || item.name || item.label || item.id || ('Item ' + (i + 1));
-      summary.appendChild(el('strong', null, label));
+      var left = el('div', 'sum-left');
+      if (item.image) { var st = el('img', 'sum-thumb'); st.alt = ''; st.src = item.image; left.appendChild(st); }
+      var txt = el('div', 'sum-txt'); txt.appendChild(el('strong', null, label));
+      if (item.fileName) txt.appendChild(el('small', 'sum-meta', (item.type ? item.type + ' · ' : '') + item.fileName));
+      left.appendChild(txt); summary.appendChild(left);
       var row = el('div', 'row');
       [['Up', -1], ['Down', 1]].forEach(function (m) {
         var b = el('button', 'mini', m[0]); b.type = 'button';
@@ -138,6 +199,7 @@
     { id: 'clients', label: 'Clients & Services', icon: '▦', subtitle: 'Manage client logos and the services you offer.' },
     { id: 'projects', label: 'Categories & Projects', icon: '▧', subtitle: 'Organise your work and portfolio categories.' },
     { id: 'downloads', label: 'Downloads', icon: '⇩', subtitle: 'Manage downloadable logos, fonts and resources.' },
+    { id: 'library', label: 'File library', icon: '▤', subtitle: 'Everything you have uploaded, so you can find, reuse and clean up files.' },
     { id: 'contributions', label: 'Contributions', icon: '✉', subtitle: 'Work sent in by visitors. Review it, then add it to Downloads.' },
     { id: 'process', label: 'Process', icon: '☷', subtitle: 'Explain the steps behind your creative process.' },
     { id: 'contact', label: 'Contact', icon: '✉', subtitle: 'Keep your contact details and social links up to date.' }
@@ -197,6 +259,65 @@
     bar.appendChild(del); card.appendChild(bar);
     return card;
   }
+  // ---------- file library ----------
+  var thumbQueue = Promise.resolve();
+  function usedBy(url) {
+    return data.products.filter(function (p) { return String(p.file || '').split('?')[0] === url || String(p.image || '').split('?')[0] === url; });
+  }
+  function libCard(r) {
+    var url = Cloud.fileUrl('site-files', r.name), name = cleanName(r.name), users = usedBy(url);
+    var card = el('div', 'lib-card'), pv = el('div', 'lib-pv');
+    if (isImg(name)) { var im = el('img'); im.alt = ''; im.loading = 'lazy'; im.src = url; pv.appendChild(im); }
+    else {
+      pv.textContent = (name.split('.').pop() || 'file').slice(0, 5).toUpperCase();
+      if (isPdf(name)) thumbQueue = thumbQueue.then(function () {
+        return Thumbs.pdf(url, 300).then(function (t) { var i = el('img'); i.alt = ''; i.src = t.url; pv.textContent = ''; pv.appendChild(i); }).catch(function () {});
+      });
+    }
+    card.appendChild(pv);
+    card.appendChild(el('strong', 'lib-name', name));
+    card.appendChild(el('small', 'hint', (r.metadata ? fmtSize(r.metadata.size) + ' · ' : '') + (r.created_at ? new Date(r.created_at).toLocaleDateString() : '')));
+    card.appendChild(el('small', 'lib-use' + (users.length ? '' : ' free'), users.length ? 'Used by: ' + users.map(function (p) { return p.title || p.id; }).join(', ') : 'Not used'));
+    var bar = el('div', 'row');
+    var open = el('a', 'mini', 'Open'); open.href = url; open.target = '_blank'; open.rel = 'noopener'; bar.appendChild(open);
+    var copy = el('button', 'mini', 'Copy link'); copy.type = 'button';
+    copy.addEventListener('click', function () { (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { say('Link copied.'); }).catch(function () { say(url); }); });
+    bar.appendChild(copy);
+    if (!users.length) {
+      var add = el('button', 'mini', 'Add to Downloads'); add.type = 'button';
+      add.addEventListener('click', function () {
+        add.disabled = true;
+        var p = { id: 'p' + Date.now().toString(36), title: name.replace(/\.[^.]+$/, ''), type: isPdf(name) ? 'PDF' : 'File', description: '', image: '', file: url, fileName: name };
+        data.products.push(p); save();
+        autoPreview(p, url, name).then(function () { activeSection = 'downloads'; openArr = data.products; openIdx = data.products.length - 1; draw(); say('Added to Downloads. Add a description, then click Save to website.'); });
+      });
+      bar.appendChild(add);
+    }
+    var del = el('button', 'mini', 'Delete'); del.type = 'button';
+    del.addEventListener('click', function () {
+      var msg = users.length ? 'This file is used by "' + users.map(function (p) { return p.title || p.id; }).join('", "') + '". Deleting it will break that download. Delete anyway?' : 'Delete this file permanently?';
+      if (!confirm(msg)) return;
+      Cloud.removeFile('site-files', r.name).then(function () { card.remove(); say('File deleted.'); }).catch(function (e) { say('Could not delete: ' + e.message); });
+    });
+    bar.appendChild(del); card.appendChild(bar);
+    return card;
+  }
+  function renderLibrary() {
+    panel('library', 'Uploaded files', 'Newest first. A file marked "Not used" is not attached to any download, so it is safe to delete.', function (g) {
+      if (!online()) { g.appendChild(el('p', 'hint', 'Log in with online saving turned on to see your uploaded files.')); return; }
+      var holder = el('div'); holder.appendChild(el('p', 'hint', 'Loading...')); g.appendChild(holder);
+      Cloud.listFiles('site-files').then(function (rows) {
+        holder.textContent = '';
+        if (!rows.length) { holder.appendChild(el('p', 'hint', 'No files uploaded yet.')); return; }
+        var unused = rows.filter(function (r) { return !usedBy(Cloud.fileUrl('site-files', r.name)).length; }).length;
+        holder.appendChild(el('p', 'hint', rows.length + ' file' + (rows.length === 1 ? '' : 's') + ' · ' + unused + ' not used'));
+        var grid = el('div', 'lib-grid'); rows.forEach(function (r) { grid.appendChild(libCard(r)); }); holder.appendChild(grid);
+      }).catch(function (e) {
+        holder.textContent = '';
+        holder.appendChild(el('p', 'hint', 'Could not load files: ' + e.message + ' (Run setup-library.sql in Supabase if you have not yet.)'));
+      });
+    });
+  }
   function renderContributions() {
     panel('contributions', 'Visitor contributions', 'Work visitors sent through your Contribute page. Open a file to check it, then add it to Downloads.', function (g) {
       if (!online()) { g.appendChild(el('p', 'hint', 'Log in with online saving turned on to see contributions.')); return; }
@@ -251,8 +372,10 @@
       panel('projects', 'Portfolio projects', 'Add your work and assign each project to a category.', function (g) { g.appendChild(list('Projects', data.work, { title: 'New project', category: (data.categories[0] || {}).id, image: '' }, function (b, w) { b.appendChild(field('Title', w, 'title')); b.appendChild(select('Category', w, 'category', data.categories)); b.appendChild(imageField('Image', w, 'image', false)); })); });
     } else if (activeSection === 'downloads') {
       panel('downloads', 'Download library', 'Each item appears on your website with a download button. The section is hidden while this list is empty.', function (g) {
-        g.appendChild(list('Files and resources', data.products, function () { return { id: 'p' + Date.now().toString(36), title: 'New product', type: 'Logo', description: '', image: '', file: '', fileName: '' }; }, function (b, p) { b.appendChild(field('Title', p, 'title')); b.appendChild(field('Author or publisher (credit shown on the card)', p, 'author')); b.appendChild(field('Type (Logo, Font, Template...)', p, 'type')); b.appendChild(field('Short description', p, 'description', true)); b.appendChild(imageField('Preview image', p, 'image', false)); b.appendChild(fileField('Download file (max 50 MB)', p)); }));
+        g.appendChild(list('Files and resources', data.products, function () { return { id: 'p' + Date.now().toString(36), title: 'New product', type: 'Logo', description: '', image: '', file: '', fileName: '' }; }, function (b, p) { b.appendChild(field('Title', p, 'title')); b.appendChild(field('Author or publisher (credit shown on the card)', p, 'author')); b.appendChild(field('Type (Logo, Font, Template...)', p, 'type')); b.appendChild(field('Short description', p, 'description', true)); b.appendChild(imageField('Preview image (made automatically from a PDF or image file; upload your own to replace it)', p, 'image', false)); b.appendChild(previewButton(p)); b.appendChild(fileField('Download file (max 50 MB)', p)); }));
       });
+    } else if (activeSection === 'library') {
+      renderLibrary();
     } else if (activeSection === 'contributions') {
       renderContributions();
     } else if (activeSection === 'process') {
