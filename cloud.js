@@ -56,6 +56,9 @@
     },
     logout: function () { try { sessionStorage.removeItem(TK); sessionStorage.removeItem(RK); sessionStorage.removeItem(EK); } catch (e) {} },
     ensure: ensure,
+    email: function () {
+      try { return JSON.parse(atob(tok().split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).email || ''; } catch (e) { return ''; }
+    },
     load: function () {
       return fetch(base() + '/rest/v1/site_content?id=eq.1&select=data', { headers: hdr(false) })
         .then(function (r) { return check(r, true); }).then(function (r) { return r.json(); })
@@ -66,7 +69,7 @@
         method: 'PATCH', headers: hdr(true, { 'Content-Type': 'application/json', Prefer: 'return=representation' }),
         body: JSON.stringify({ data: data, updated_at: new Date().toISOString() })
       }).then(check).then(function (r) { return r.json(); })
-        .then(function (rows) { if (!rows.length) throw new Error('Nothing was saved. Check that setup.sql ran and you used the same email.'); });
+        .then(function (rows) { if (!rows.length) throw new Error('Nothing was saved. Supabase did not accept the change for ' + (window.Cloud.email() || 'this login') + '. Run fix-save.sql in Supabase, then try again.'); });
     },
     counts: function () {
       return fetch(base() + '/rest/v1/download_counts?select=product_id,count', { headers: hdr(false) })
@@ -84,6 +87,38 @@
       return fetch(base() + '/storage/v1/object/site-files/' + name, {
         method: 'POST', headers: hdr(true, { 'Content-Type': file.type || 'application/octet-stream' }), body: file
       }).then(check).then(function () { return { url: base() + '/storage/v1/object/public/site-files/' + name, name: file.name }; });
+    },
+    // ----- contributions sent by visitors (owner only) -----
+    contribList: function () {
+      return ensure().then(function () {
+        return fetch(base() + '/rest/v1/contributions?select=*&order=created_at.desc&limit=100', { headers: hdr(true) });
+      }).then(check).then(function (r) { return r.json(); });
+    },
+    contribUpdate: function (id, patch) {
+      return fetch(base() + '/rest/v1/contributions?id=eq.' + encodeURIComponent(id), {
+        method: 'PATCH', headers: hdr(true, { 'Content-Type': 'application/json' }), body: JSON.stringify(patch)
+      }).then(check);
+    },
+    contribDelete: function (row) {
+      var rm = row.file
+        ? fetch(base() + '/storage/v1/object/contributions/' + encodeURIComponent(row.file), { method: 'DELETE', headers: hdr(true) }).catch(function () {})
+        : Promise.resolve();
+      return rm.then(function () {
+        return fetch(base() + '/rest/v1/contributions?id=eq.' + encodeURIComponent(row.id), { method: 'DELETE', headers: hdr(true) });
+      }).then(check);
+    },
+    contribLink: function (path) {
+      return fetch(base() + '/storage/v1/object/sign/contributions/' + encodeURIComponent(path), {
+        method: 'POST', headers: hdr(true, { 'Content-Type': 'application/json' }), body: JSON.stringify({ expiresIn: 600 })
+      }).then(check).then(function (r) { return r.json(); })
+        .then(function (j) { return base() + '/storage/v1' + j.signedURL; });
+    },
+    contribPublish: function (row) {
+      var dest = Date.now().toString(36) + '-' + row.file.replace(/^[a-z0-9]+-[a-z0-9]{5}-/, '');
+      return fetch(base() + '/storage/v1/object/copy', {
+        method: 'POST', headers: hdr(true, { 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ bucketId: 'contributions', sourceKey: row.file, destinationBucket: 'site-files', destinationKey: dest })
+      }).then(check).then(function () { return base() + '/storage/v1/object/public/site-files/' + dest; });
     },
     upload: function (blob, ext) {
       var name = 'img-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7) + '.' + ext;

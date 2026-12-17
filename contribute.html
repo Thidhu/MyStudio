@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Contribute | Thinley's Creations</title>
-<meta name="description" content="Thinley's Creations is a creative design studio in Bhutan specialising in visual identity, Dzongkha lettering, print design and digital artwork.">
+<meta name="description" content="Share your fonts, designs or other creative work with Thinley's Creations. Reviewed work appears in Downloads with your name.">
 <meta name="theme-color" content="#fbfaf8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,20 +20,57 @@
 </nav></div></div>
 
 <main id="main-content">
-<section><div class="wrap" style="text-align:center;max-width:760px">
+<section class="give-top"><div class="wrap" style="text-align:center;max-width:760px">
   <h2>Contribute and <em>share</em></h2>
-  <p class="lead">Share your fonts, designs, files or other creative work. After a review, it appears in Downloads with your name as the author.</p>
-  <p>Send your file with your name, the title and a short description. Please share only work you made or have permission to share.</p>
-  <div class="btns" style="justify-content:center;flex-wrap:wrap">
-    <a class="btn fill" href="mailto:thinleywangchuk478@gmail.com?subject=My%20contribution&amp;body=Name%20%28for%20credit%29%3A%0ATitle%20of%20my%20work%3A%0AShort%20description%3A%0AI%20made%20this%20myself%20%28or%20may%20share%20it%29%2C%20and%20I%20agree%20that%20others%20can%20download%20it%20for%20free.">Send by email</a>
-    <a class="btn ghost" href="https://t.me/Thinley_478" target="_blank" rel="noopener">Telegram</a>
-    <a class="btn ghost" href="https://wa.me/97517272018?text=Name%20%28for%20credit%29%3A%0ATitle%20of%20my%20work%3A%0AShort%20description%3A%0AI%20made%20this%20myself%20%28or%20may%20share%20it%29%2C%20and%20I%20agree%20that%20others%20can%20download%20it%20for%20free." target="_blank" rel="noopener">WhatsApp</a>
-  </div>
-  <div id="support" hidden style="margin-top:40px">
-    <h3>Support with a small amount</h3>
-    <p>Scan the code to help keep these resources free. Thank you!</p>
-    <img id="qr" alt="Payment QR code" style="width:min(260px,100%);border-radius:14px">
-  </div>
+  <p class="lead">Made a font, a design, a document or anything creative that others could use? Send it here. After a quick review it appears in Downloads with your name as the author.</p>
+</div></section>
+
+<section class="give-section"><div class="wrap give-grid">
+
+  <form id="giveForm" class="give-card" novalidate>
+    <h3>Send your work</h3>
+    <fieldset class="give-kinds">
+      <legend>What are you sharing?</legend>
+      <label><input type="radio" name="kind" value="File"><span>File</span></label>
+      <label><input type="radio" name="kind" value="Document"><span>Document</span></label>
+      <label><input type="radio" name="kind" value="Art and design"><span>Art and design</span></label>
+      <label><input type="radio" name="kind" value="Font"><span>Font</span></label>
+      <label><input type="radio" name="kind" value="Logo or template"><span>Logo or template</span></label>
+      <label><input type="radio" name="kind" value="Other"><span>Anything else useful</span></label>
+    </fieldset>
+    <label>Title of your work <input name="title" maxlength="120" autocomplete="off"></label>
+    <label>Your name, for credit <input name="who" maxlength="80" autocomplete="name"></label>
+    <label>Email, phone or Telegram (optional, so I can reach you) <input name="contact" maxlength="120" autocomplete="off"></label>
+    <label>Short description <textarea name="message" rows="4" maxlength="2000" placeholder="What is it, and how can people use it?"></textarea></label>
+    <label>Choose your file (up to 10 MB) <input type="file" name="file" accept=".pdf,.doc,.docx,.txt,.rtf,.odt,.ppt,.pptx,.xls,.xlsx,.csv,.png,.jpg,.jpeg,.gif,.webp,.svg,.psd,.ai,.eps,.indd,.ttf,.otf,.woff,.woff2,.zip,.mp3,.wav,.mp4,.mov"></label>
+    <p class="give-note">Larger than 10 MB? Put it on Google Drive or similar and paste the link in the description instead.</p>
+    <label class="give-check"><input type="checkbox" name="consent"> <span>I made this work, or I have permission to share it, and I agree it may be shown in Downloads with my name.</span></label>
+    <input class="give-trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <button class="btn fill" type="submit">Send my contribution</button>
+    <p id="giveStatus" role="status" aria-live="polite"></p>
+  </form>
+
+  <aside class="give-card give-fund">
+    <h3>A little appreciation</h3>
+    <p>Everything in Downloads is shared for free. If my work has helped you, a small gift helps me keep creating and sharing. It is completely optional.</p>
+    <div class="give-amounts" role="group" aria-label="Suggested amounts">
+      <button type="button" class="give-amount" data-amt="Nu. 100" aria-pressed="false">Nu. 100</button>
+      <button type="button" class="give-amount" data-amt="Nu. 250" aria-pressed="false">Nu. 250</button>
+      <button type="button" class="give-amount" data-amt="Nu. 500" aria-pressed="false">Nu. 500</button>
+      <button type="button" class="give-amount" data-amt="Nu. 1,000" aria-pressed="false">Nu. 1,000</button>
+      <button type="button" class="give-amount" data-amt="" aria-pressed="false">Any amount</button>
+    </div>
+    <p id="giveHint" class="give-note">Pick an amount, then scan the code with your banking app.</p>
+    <div id="support" hidden><img id="qr" alt="Payment QR code"></div>
+    <p id="noQr" class="give-note" hidden>Message me and I will send you the payment details.</p>
+    <div class="btns">
+      <a class="btn fill" href="mailto:thinleywangchuk478@gmail.com?subject=My%20contribution&amp;body=Name%20%28for%20credit%29%3A%0ATitle%20of%20my%20work%3A%0AShort%20description%3A%0AI%20made%20this%20myself%20%28or%20may%20share%20it%29%2C%20and%20I%20agree%20that%20others%20can%20download%20it%20for%20free.">Email</a>
+      <a class="btn ghost" href="https://t.me/Thinley_478" target="_blank" rel="noopener">Telegram</a>
+      <a class="btn ghost" href="https://wa.me/97517272018?text=Name%20%28for%20credit%29%3A%0ATitle%20of%20my%20work%3A%0AShort%20description%3A%0AI%20made%20this%20myself%20%28or%20may%20share%20it%29%2C%20and%20I%20agree%20that%20others%20can%20download%20it%20for%20free." target="_blank" rel="noopener">WhatsApp</a>
+    </div>
+    <p class="give-note">Payments go straight from your own banking app. This website does not handle money.</p>
+  </aside>
+
 </div></section>
 </main>
 <footer><div class="wrap"><span id="copy"></span><span><span id="foot"></span> <a href="admin.html" id="adminLink">Admin</a></span></div></footer>
@@ -42,5 +79,6 @@
 <script src="config.js"></script>
 <script src="cloud.js"></script>
 <script src="app.js"></script>
+<script src="contribute.js"></script>
 </body>
 </html>

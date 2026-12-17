@@ -138,6 +138,7 @@
     { id: 'clients', label: 'Clients & Services', icon: '▦', subtitle: 'Manage client logos and the services you offer.' },
     { id: 'projects', label: 'Categories & Projects', icon: '▧', subtitle: 'Organise your work and portfolio categories.' },
     { id: 'downloads', label: 'Downloads', icon: '⇩', subtitle: 'Manage downloadable logos, fonts and resources.' },
+    { id: 'contributions', label: 'Contributions', icon: '✉', subtitle: 'Work sent in by visitors. Review it, then add it to Downloads.' },
     { id: 'process', label: 'Process', icon: '☷', subtitle: 'Explain the steps behind your creative process.' },
     { id: 'contact', label: 'Contact', icon: '✉', subtitle: 'Keep your contact details and social links up to date.' }
   ];
@@ -153,6 +154,62 @@
     b.appendChild(icon); b.appendChild(label);
     b.addEventListener('click', function () { activeSection = s.id; draw(); });
     $('admin-nav').appendChild(b);
+  }
+  function contribCard(row) {
+    var card = el('div', 'contrib-card'), top = el('div', 'contrib-top'), added = row.status === 'added';
+    top.appendChild(el('strong', null, row.title || 'Untitled'));
+    top.appendChild(el('span', 'contrib-badge' + (added ? ' done' : ''), added ? 'Added to Downloads' : 'New'));
+    card.appendChild(top);
+    card.appendChild(el('p', 'hint', (row.kind || 'Other') + ' · by ' + (row.name || 'Unknown') + ' · ' + new Date(row.created_at).toLocaleString()));
+    if (row.contact) card.appendChild(el('p', 'hint', 'Contact: ' + row.contact));
+    if (row.message) card.appendChild(el('p', 'contrib-msg', row.message));
+    var fileName = row.file ? row.file.replace(/^[a-z0-9]+-[a-z0-9]{5}-/, '') : '';
+    var bar = el('div', 'row');
+    if (row.file) {
+      var open = el('button', 'mini', 'Open file: ' + fileName); open.type = 'button';
+      open.addEventListener('click', function () {
+        var w = window.open('', '_blank');
+        Cloud.contribLink(row.file).then(function (u) { if (w) w.location = u; })
+          .catch(function (e) { if (w) w.close(); say('Could not open the file: ' + e.message); });
+      });
+      bar.appendChild(open);
+    }
+    if (!added) {
+      var add = el('button', 'mini', 'Add to Downloads'); add.type = 'button';
+      add.addEventListener('click', function () {
+        add.disabled = true; say('Copying the file into Downloads...');
+        (row.file ? Cloud.contribPublish(row) : Promise.resolve(''))
+          .then(function (url) {
+            data.products.push({ id: 'p' + Date.now().toString(36), title: row.title, type: row.kind || 'File', description: row.message || '', image: '', file: url, fileName: fileName, author: row.name });
+            save();
+            return Cloud.contribUpdate(row.id, { status: 'added' });
+          })
+          .then(function () { draw(); say('Added to your Downloads list. Click Save to website to publish it.'); })
+          .catch(function (e) { add.disabled = false; say('Could not add it: ' + e.message + ' You can open the file, download it, and upload it under Downloads instead.'); });
+      });
+      bar.appendChild(add);
+    }
+    var del = el('button', 'mini', 'Delete'); del.type = 'button';
+    del.addEventListener('click', function () {
+      if (!confirm('Delete this contribution and its file?')) return;
+      Cloud.contribDelete(row).then(function () { card.remove(); say('Deleted.'); }).catch(function (e) { say('Could not delete: ' + e.message); });
+    });
+    bar.appendChild(del); card.appendChild(bar);
+    return card;
+  }
+  function renderContributions() {
+    panel('contributions', 'Visitor contributions', 'Work visitors sent through your Contribute page. Open a file to check it, then add it to Downloads.', function (g) {
+      if (!online()) { g.appendChild(el('p', 'hint', 'Log in with online saving turned on to see contributions.')); return; }
+      var holder = el('div'); holder.appendChild(el('p', 'hint', 'Loading...')); g.appendChild(holder);
+      Cloud.contribList().then(function (rows) {
+        holder.textContent = '';
+        if (!rows.length) { holder.appendChild(el('p', 'hint', 'No contributions yet.')); return; }
+        rows.forEach(function (row) { holder.appendChild(contribCard(row)); });
+      }).catch(function (e) {
+        holder.textContent = '';
+        holder.appendChild(el('p', 'hint', 'Could not load contributions: ' + e.message + ' (Run setup-contribute.sql in Supabase if you have not yet.)'));
+      });
+    });
   }
   function draw() {
     ed.textContent = ''; $('admin-nav').textContent = '';
@@ -196,6 +253,8 @@
       panel('downloads', 'Download library', 'Each item appears on your website with a download button. The section is hidden while this list is empty.', function (g) {
         g.appendChild(list('Files and resources', data.products, function () { return { id: 'p' + Date.now().toString(36), title: 'New product', type: 'Logo', description: '', image: '', file: '', fileName: '' }; }, function (b, p) { b.appendChild(field('Title', p, 'title')); b.appendChild(field('Author or publisher (credit shown on the card)', p, 'author')); b.appendChild(field('Type (Logo, Font, Template...)', p, 'type')); b.appendChild(field('Short description', p, 'description', true)); b.appendChild(imageField('Preview image', p, 'image', false)); b.appendChild(fileField('Download file (max 50 MB)', p)); }));
       });
+    } else if (activeSection === 'contributions') {
+      renderContributions();
     } else if (activeSection === 'process') {
       panel('process', 'Creative process', 'Show visitors how you take a project from idea to completion.', function (g) { g.appendChild(list('Process steps', data.steps, { title: '', text: '' }, function (b, s) { b.appendChild(field('Title', s, 'title')); b.appendChild(field('Description', s, 'text', true)); })); });
     } else if (activeSection === 'contact') {
@@ -238,7 +297,7 @@
   function enter() {
     $('login').hidden = true; $('publish').hidden = false; $('logout').hidden = false; document.body.classList.remove('locked');
     say('Loading your site...');
-    Cloud.load().then(function (r) { data = r && r.brand ? r : clone(window.SITE_DATA); draw(); dirty = false; mark('● Connected'); say('Logged in. Changes go live when you click Save to website.'); })
+    Cloud.load().then(function (r) { data = r && r.brand ? r : clone(window.SITE_DATA); draw(); dirty = false; mark('● Connected'); say('Logged in' + (Cloud.email() ? ' as ' + Cloud.email() : '') + '. Changes go live when you click Save to website.'); })
       .catch(function (e) { say('Could not load: ' + e.message); });
   }
   function showLogin() { document.body.classList.add('locked'); ed.textContent = ''; $('login').hidden = false; $('publish').hidden = true; $('logout').hidden = true; }

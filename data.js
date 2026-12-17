@@ -1,5 +1,5 @@
 window.SITE_DATA = {
-  "brand": { "name": "Thinley", "suffix": "Design" },
+  "brand": { "name": "Thinley's", "suffix": "Creations" },
   "hero": {
     "eyebrow": "Graphic designer · Bhutan",
     "title": "Design that carries your story,",
@@ -40,6 +40,6 @@ window.SITE_DATA = {
     "text": "Tell me what you’re making. I’ll reply with ideas, a clear quote and a timeline.",
     "email": "thinleywangchuk478@gmail.com",
     "whatsapp": "https://wa.me/",
-    "facebook": "https://www.facebook.com/WangchukThinley478/",
+    "facebook": "https://www.facebook.com/WangchukThinley478/"
   }
 };

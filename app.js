@@ -280,7 +280,7 @@ function siteExtras(d) {
   // Cloud pattern in the footer, strongest on the left and fading towards the right.
   css.textContent += 'footer{position:relative;isolation:isolate;background:#e3eee5}footer:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:url(pattern.png) left top/max(100%,700px) auto no-repeat;opacity:.3;-webkit-mask-image:linear-gradient(to right,#000,transparent 85%);mask-image:linear-gradient(to right,#000,transparent 85%)}';
   if (menu) {
-    var give = make('li'), giveLink = make('a', document.body.dataset.page === 'Contribute' ? 'on' : '', 'Contribute');
+    var give = make('li'), giveLink = make('a', 'give' + (document.body.dataset.page === 'Contribute' ? ' on' : ''), 'Contribute');
     giveLink.href = 'contribute.html'; give.appendChild(giveLink); menu.insertBefore(give, menu.lastElementChild);
   }
   items.push({ name: 'Contribute your work', url: 'contribute.html' });

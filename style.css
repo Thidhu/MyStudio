@@ -261,3 +261,38 @@ main:before{content:"";position:absolute;top:0;right:0;z-index:1;width:min(1000p
   -webkit-mask-image:radial-gradient(farthest-side at 100% 0,#000 15%,transparent 100%);mask-image:radial-gradient(farthest-side at 100% 0,#000 15%,transparent 100%)}
 main .wrap{position:relative;z-index:2}
 @media(max-width:860px){main:before{background-size:650px auto;height:min(560px,100%);opacity:.3}}
+/* Contribute link in the menu: bold, boxed and gently pulsing so visitors notice it */
+nav ul a.give{font-weight:800;color:var(--blue);padding:.42rem 1rem;border:2px solid var(--blue);border-radius:999px;background:rgba(230,170,40,.14);animation:givePulse 2.4s ease-out infinite;transition:background .2s,color .2s}
+nav ul a.give:after{display:none}
+nav ul a.give:hover,nav ul a.give.on{background:var(--blue);color:var(--blue-ink,#fff);border:2px solid var(--blue)}
+@keyframes givePulse{0%{box-shadow:0 0 0 0 rgba(230,170,40,.65)}70%,100%{box-shadow:0 0 0 12px rgba(230,170,40,0)}}
+@media(max-width:860px){nav ul a.give{display:inline-block;margin:.3rem 0}}
+
+/* Contribute page: upload form and appreciation box */
+.give-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:1.6rem;align-items:start}
+@media(max-width:860px){.give-grid{grid-template-columns:1fr}}
+.give-card{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:1.5rem;display:flex;flex-direction:column;gap:.9rem;text-align:left}
+.give-card h3{margin:0;font:700 1.35rem var(--sans)}
+.give-card label{display:flex;flex-direction:column;gap:.35rem;font-weight:600;font-size:.94rem}
+.give-card input:not([type=radio]):not([type=checkbox]),.give-card textarea{font:400 1rem var(--sans);padding:.7rem .85rem;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%}
+.give-card input:focus,.give-card textarea:focus{outline:3px solid rgba(49,92,73,.25);border-color:var(--blue)}
+.give-kinds{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.5rem}
+.give-kinds legend{font-weight:600;font-size:.94rem;margin-bottom:.45rem;padding:0}
+.give-kinds label{position:relative;flex-direction:row;font-weight:500}
+.give-kinds input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.give-kinds span{display:inline-block;padding:.5rem 1rem;border:1.5px solid var(--line);border-radius:999px;transition:background .2s,color .2s,border-color .2s}
+.give-kinds input:hover+span{border-color:var(--blue)}
+.give-kinds input:checked+span{background:var(--blue);border-color:var(--blue);color:var(--blue-ink,#fff)}
+.give-kinds input:focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
+.give-card label.give-check{flex-direction:row;align-items:flex-start;gap:.6rem;font-weight:400}
+.give-check input{margin-top:.3rem;flex:none;width:auto}
+.give-trap{position:absolute!important;left:-9999px;width:1px;height:1px;opacity:0}
+.give-note{margin:0;font-size:.86rem;color:var(--muted);line-height:1.5}
+#giveStatus{min-height:1.5em;margin:0;font-weight:600}
+.give-amounts{display:flex;flex-wrap:wrap;gap:.5rem}
+.give-amount{font:600 .95rem var(--sans);padding:.55rem 1rem;border:1.5px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
+.give-amount:hover{transform:translateY(-2px)}
+.give-amount[aria-pressed="true"]{background:rgba(230,170,40,.22);border-color:#d49a1b}
+.give-fund{background:linear-gradient(160deg,rgba(230,170,40,.12),transparent 55%),var(--bg)}
+#support{text-align:center}
+#support img{width:min(240px,100%);border-radius:14px;border:1px solid var(--line)}

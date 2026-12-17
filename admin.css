@@ -61,3 +61,10 @@ body,body *{font-family:"Baloo Bhaina 2","Jomolhari",system-ui,sans-serif!import
   .thumb{max-width:100%}
   .page-heading{flex-wrap:wrap}
 }
+/* visitor contributions */
+.contrib-card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0;background:#fbfcfd}
+.contrib-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.contrib-badge{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:#fff3d6;color:#8a5a00}
+.contrib-badge.done{background:#dff3e6;color:#1f6b3b}
+.contrib-msg{white-space:pre-wrap;margin:6px 0;font-size:14px}
+.contrib-card .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
