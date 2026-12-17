@@ -242,9 +242,10 @@
         add.disabled = true; say('Copying the file into Downloads...');
         (row.file ? Cloud.contribPublish(row) : Promise.resolve(''))
           .then(function (url) {
-            data.products.push({ id: 'p' + Date.now().toString(36), title: row.title, type: row.kind || 'File', description: row.message || '', image: '', file: url, fileName: fileName, author: row.name });
+            var np = { id: 'p' + Date.now().toString(36), title: row.title, type: row.kind || 'File', description: row.message || '', image: '', file: url, fileName: fileName, author: row.name };
+            data.products.push(np);
             save();
-            return Cloud.contribUpdate(row.id, { status: 'added' });
+            return Cloud.contribUpdate(row.id, { status: 'added' }).then(function () { return url ? autoPreview(np, url, fileName) : false; });
           })
           .then(function () { draw(); say('Added to your Downloads list. Click Save to website to publish it.'); })
           .catch(function (e) { add.disabled = false; say('Could not add it: ' + e.message + ' You can open the file, download it, and upload it under Downloads instead.'); });

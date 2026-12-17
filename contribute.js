@@ -32,7 +32,7 @@
   }
   function post(path, type, body) {
     var h = headers(type); if (path.indexOf('/rest/') === 0) h.Prefer = 'return=minimal';
-    return fetch(base + path, { method: 'POST', headers: h, body: body }).then(function (r) { if (!r.ok) throw new Error(r.status); });
+    return fetch(base + path, { method: 'POST', headers: h, body: body }).then(function (r) { if (r.ok) return; return r.text().then(function (t) { var m = ''; try { m = JSON.parse(t).message || ''; } catch (e) {} throw new Error(r.status + (m ? ': ' + m : '')); }); });
   }
   function recent() { try { return JSON.parse(localStorage.getItem('giveSent') || '[]').filter(function (t) { return Date.now() - t < 3600000; }); } catch (e) { return []; } }
 
@@ -62,7 +62,7 @@
         sent.push(Date.now()); try { localStorage.setItem('giveSent', JSON.stringify(sent)); } catch (x) {}
         form.reset(); say('Thank you! Your contribution has been received. I will review it soon.');
       })
-      .catch(function () { say('Sorry, it could not be sent. Please try again later, or use Email, Telegram or WhatsApp.'); })
+      .catch(function (err) { say('Sorry, it could not be sent (' + (err && err.message || 'no connection') + '). Please try again later, or use Email, Telegram or WhatsApp.'); })
       .then(function () { button.disabled = false; });
   });
 })();
