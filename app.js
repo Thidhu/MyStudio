@@ -276,6 +276,8 @@ function siteExtras(d) {
     var book = art.querySelector('g[stroke]');
     if (own.tlLogo && book) book.replaceWith(pictureOf(own.tlLogo, 290, 28, 220, 140, 'xMidYMid meet'));
   }
+  // Cloud pattern in the footer, strongest on the left and fading towards the right.
+  css.textContent += 'footer{position:relative;isolation:isolate;background:#e3eee5}footer:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:url(pattern.png) left top/max(100%,700px) auto no-repeat;opacity:.3;-webkit-mask-image:linear-gradient(to right,#000,transparent 85%);mask-image:linear-gradient(to right,#000,transparent 85%)}';
   var list = document.getElementById('videos');
   String((d.brand || {}).videos || '').split('\n').forEach(function (line) {
     var id = (line.match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/|live\/)([\w-]{11})/) || [])[1];
