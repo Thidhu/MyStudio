@@ -134,6 +134,7 @@
     card.appendChild(pv);
     if (p.type) card.appendChild(el('span', 'tag', p.type));
     card.appendChild(el('h3', null, p.title));
+    if (p.author) card.appendChild(el('small', null, 'By ' + p.author));
     if (p.description) card.appendChild(el('p', null, p.description));
     var row = el('div', 'dlrow'), btn = el('a', 'btn fill', 'Download'), cnt = el('small', 'count');
     var f = safeFile(p.file);
@@ -278,6 +279,13 @@ function siteExtras(d) {
   }
   // Cloud pattern in the footer, strongest on the left and fading towards the right.
   css.textContent += 'footer{position:relative;isolation:isolate;background:#e3eee5}footer:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:url(pattern.png) left top/max(100%,700px) auto no-repeat;opacity:.3;-webkit-mask-image:linear-gradient(to right,#000,transparent 85%);mask-image:linear-gradient(to right,#000,transparent 85%)}';
+  if (menu) {
+    var give = make('li'), giveLink = make('a', document.body.dataset.page === 'Contribute' ? 'on' : '', 'Contribute');
+    giveLink.href = 'contribute.html'; give.appendChild(giveLink); menu.insertBefore(give, menu.lastElementChild);
+  }
+  items.push({ name: 'Contribute your work', url: 'contribute.html' });
+  var support = document.getElementById('support');
+  if (support && own.qr) { document.getElementById('qr').src = own.qr; support.hidden = false; }
   var list = document.getElementById('videos');
   String((d.brand || {}).videos || '').split('\n').forEach(function (line) {
     var id = (line.match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/|live\/)([\w-]{11})/) || [])[1];
