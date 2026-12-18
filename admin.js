@@ -93,13 +93,14 @@
       return new Promise(function (ok) { resize(b, 600, false, function (url, blob) { ok({ url: url, blob: blob }); }); });
     });
   }
-  function reopen(obj) { openArr = data.products; openIdx = data.products.indexOf(obj); draw(); }
+  function reopen(obj) { openArr = data.work.indexOf(obj) > -1 ? data.work : data.products; openIdx = openArr.indexOf(obj); draw(); }
   // Makes a preview picture from a PDF (first page) or an image file and stores it as the item's preview.
   function autoPreview(obj, src, name) {
     var make = null;
     try {
       if (isPdf(name)) { if (!window.Thumbs) { say('Preview maker not loaded: upload thumbs.js and the new admin.html, then refresh the page (Ctrl+F5).'); return Promise.resolve(false); } make = Thumbs.pdf(src, 600); }
       else if (isImg(name)) make = imgThumb(src);
+      else if (window.Thumbs) make = Thumbs.any(src, name, 600);
     } catch (e) { say('Could not make a preview: ' + e.message); return Promise.resolve(false); }
     if (!make) { say('No automatic preview for this file type. Upload a preview image instead.'); return Promise.resolve(false); }
     say('Making a preview...');
@@ -224,6 +225,12 @@
     card.appendChild(top);
     card.appendChild(el('p', 'hint', (row.kind || 'Other') + ' · by ' + (row.name || 'Unknown') + ' · ' + new Date(row.created_at).toLocaleString()));
     if (row.contact) card.appendChild(el('p', 'hint', 'Contact: ' + row.contact));
+    if (row.file && window.Thumbs) {
+      var shown = row.file.replace(/^[a-z0-9]+-[a-z0-9]{5}-/, ''), look = el('div', 'lib-pv'); look.style.cssText = 'max-width:220px;margin:8px 0';
+      look.textContent = (shown.split('.').pop() || 'file').slice(0, 5).toUpperCase(); card.appendChild(look);
+      Cloud.contribLink(row.file).then(function (u) { return Thumbs.any(u, shown, 300); })
+        .then(function (t) { var i = el('img'); i.alt = ''; i.src = t.url; look.textContent = ''; look.appendChild(i); }).catch(function () {});
+    }
     if (row.message) card.appendChild(el('p', 'contrib-msg', row.message));
     var fileName = row.file ? row.file.replace(/^[a-z0-9]+-[a-z0-9]{5}-/, '') : '';
     var bar = el('div', 'row');
@@ -271,8 +278,8 @@
     if (isImg(name)) { var im = el('img'); im.alt = ''; im.loading = 'lazy'; im.src = url; pv.appendChild(im); }
     else {
       pv.textContent = (name.split('.').pop() || 'file').slice(0, 5).toUpperCase();
-      if (isPdf(name)) thumbQueue = thumbQueue.then(function () {
-        return Thumbs.pdf(url, 300).then(function (t) { var i = el('img'); i.alt = ''; i.src = t.url; pv.textContent = ''; pv.appendChild(i); }).catch(function () {});
+      if (window.Thumbs) thumbQueue = thumbQueue.then(function () {
+        return Thumbs.any(url, name, 300).then(function (t) { var i = el('img'); i.alt = ''; i.src = t.url; pv.textContent = ''; pv.appendChild(i); }).catch(function () {});
       });
     }
     card.appendChild(pv);
@@ -370,7 +377,7 @@
       panel('clients', 'Services', 'Describe the creative services you provide.', function (g) { g.appendChild(list('Services list', data.services, { title: '', text: '' }, function (b, s) { b.appendChild(field('Title', s, 'title')); b.appendChild(field('Description', s, 'text', true)); })); });
     } else if (activeSection === 'projects') {
       panel('projects', 'Work categories', 'Projects use the category ID. If you change an ID, reselect it on affected projects.', function (g) { g.appendChild(list('Categories', data.categories, { id: 'new', label: 'New' }, function (b, c) { b.appendChild(field('Short ID (letters only, no spaces)', c, 'id')); b.appendChild(field('Label shown on the site', c, 'label')); })); });
-      panel('projects', 'Portfolio projects', 'Add your work and assign each project to a category.', function (g) { g.appendChild(list('Projects', data.work, { title: 'New project', category: (data.categories[0] || {}).id, image: '' }, function (b, w) { b.appendChild(field('Title', w, 'title')); b.appendChild(select('Category', w, 'category', data.categories)); b.appendChild(imageField('Image', w, 'image', false)); })); });
+      panel('projects', 'Portfolio projects', 'Add your work and assign each project to a category.', function (g) { g.appendChild(list('Projects', data.work, { title: 'New project', category: (data.categories[0] || {}).id, image: '' }, function (b, w) { b.appendChild(field('Title', w, 'title')); b.appendChild(select('Category', w, 'category', data.categories)); b.appendChild(imageField('Image', w, 'image', false)); b.appendChild(fileField('Or add a project file (PDF, font, document...). A preview picture is made automatically.', w)); })); });
     } else if (activeSection === 'downloads') {
       panel('downloads', 'Download library', 'Each item appears on your website with a download button. The section is hidden while this list is empty.', function (g) {
         g.appendChild(list('Files and resources', data.products, function () { return { id: 'p' + Date.now().toString(36), title: 'New product', type: 'Logo', description: '', image: '', file: '', fileName: '' }; }, function (b, p) { b.appendChild(field('Title', p, 'title')); b.appendChild(field('Author or publisher (credit shown on the card)', p, 'author')); b.appendChild(field('Type (Logo, Font, Template...)', p, 'type')); b.appendChild(field('Short description', p, 'description', true)); b.appendChild(imageField('Preview image (made automatically from a PDF or image file; upload your own to replace it)', p, 'image', false)); b.appendChild(previewButton(p)); b.appendChild(fileField('Download file (max 50 MB)', p)); }));

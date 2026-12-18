@@ -107,9 +107,16 @@
   (d.work || []).forEach(function (w) {
     var f = el('figure'); f.dataset.c = w.category;
     var t = el('div', 'tile');
+    var wfile = safeFile(w.file);
     if (w.image) t.appendChild(img(w.image, w.title)); else t.textContent = w.title;
+    if (!w.image && wfile) { // no saved picture: draw one that suits the file
+      (window.Thumbs ? Promise.resolve() : new Promise(function (ok) { var s = document.createElement('script'); s.src = 'thumbs.js'; s.onload = s.onerror = ok; document.head.appendChild(s); }))
+        .then(function () { return window.Thumbs && Thumbs.any(wfile, w.fileName || w.file, 600); })
+        .then(function (r) { if (r) { t.textContent = ''; t.appendChild(img(r.url, w.title)); } }).catch(function () {});
+    }
     var cap = el('figcaption', null, w.title); cap.appendChild(el('span', null, catName[w.category] || ''));
-    f.appendChild(t); f.appendChild(cap); $('workList').appendChild(f);
+    if (wfile) { var open = el('a'); open.href = wfile; open.target = '_blank'; open.rel = 'noopener'; open.appendChild(t); f.appendChild(open); } else f.appendChild(t);
+    f.appendChild(cap); $('workList').appendChild(f);
   });
   var tabs = [{ id: 'all', label: 'All' }].concat(cats);
   tabs.forEach(function (c, i) {
@@ -135,11 +142,11 @@
     else if (/^(png|jpe?g|gif|webp|avif)$/i.test(ext) && fsrc) pv.appendChild(img(fsrc, p.title));
     else {
       pv.textContent = ext ? ext.toUpperCase() : (p.type || 'File');
-      // Older PDFs without a saved preview: draw page 1 when the card scrolls into view.
-      if (/^pdf$/i.test(ext) && fsrc && window.Thumbs) (function (box, src, title) {
-        function draw() { Thumbs.pdf(src, 500).then(function (t) { box.textContent = ''; box.classList.add('doc'); box.appendChild(img(t.url, title)); }).catch(function () {}); }
+      // No saved preview: draw one for the file's type (PDF page, font sample or file-type picture) when the card scrolls into view.
+      if (fsrc && window.Thumbs) (function (box, src, name, title) {
+        function draw() { Thumbs.any(src, name, 500).then(function (t) { box.textContent = ''; box.classList.add('doc'); box.appendChild(img(t.url, title)); }).catch(function () {}); }
         if ('IntersectionObserver' in window) { var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { io.disconnect(); draw(); } }); io.observe(box); } else draw();
-      })(pv, fsrc, p.title);
+      })(pv, fsrc, p.fileName || p.file, p.title);
     }
     card.appendChild(pv);
     if (p.type) card.appendChild(el('span', 'tag', p.type));

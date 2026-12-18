@@ -24,6 +24,25 @@
   }
 
   if (!form) return;
+  // Shows a picture of the chosen file, the same kind as in Downloads.
+  (function () {
+    var input = form.elements.file; if (!input) return;
+    var box = document.createElement('div'), css = document.createElement('style');
+    css.textContent = '.give-prev{display:none;align-items:center;gap:12px;margin-top:8px}.give-prev.on{display:flex}.give-prev img{width:120px;aspect-ratio:4/3;object-fit:cover;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.18)}.give-prev span{font-size:.9rem;word-break:break-all}';
+    document.head.appendChild(css); box.className = 'give-prev'; input.parentNode.appendChild(box);
+    function ready() { return window.Thumbs ? Promise.resolve() : new Promise(function (ok) { var s = document.createElement('script'); s.src = 'thumbs.js'; s.onload = s.onerror = ok; document.head.appendChild(s); }); }
+    input.addEventListener('change', function () {
+      var file = input.files[0]; box.textContent = ''; box.classList.remove('on');
+      if (!file) return;
+      ready().then(function () { return window.Thumbs ? Thumbs.any(file, file.name, 300) : null; }).then(function (t) {
+        if (!t || input.files[0] !== file) return;
+        var i = document.createElement('img'), s = document.createElement('span'); i.alt = ''; i.src = t.url;
+        s.textContent = file.name + ' (' + (file.size > 1048576 ? (file.size / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(file.size / 1024)) + ' KB') + ')';
+        box.appendChild(i); box.appendChild(s); box.classList.add('on');
+      }).catch(function () {});
+    });
+    form.addEventListener('reset', function () { box.textContent = ''; box.classList.remove('on'); });
+  })();
   function say(t) { status.textContent = t; }
   function headers(type) {
     var h = { apikey: cfg.anonKey, 'Content-Type': type };
