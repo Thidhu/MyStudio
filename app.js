@@ -306,6 +306,13 @@ function siteExtras(d) {
   items.push({ name: 'Contribute your work', url: 'contribute.html' });
   var support = document.getElementById('support');
   if (support && own.qr) { document.getElementById('qr').src = own.qr; support.hidden = false; }
+  // Home image in its real shape, with a soft shadow that makes it look lifted off the page.
+  css.textContent += '.hero .disc:before,.hero .disc:after{display:none}'
+    + '.hero .disc{aspect-ratio:auto;width:min(100%,460px)}'
+    + '.hero .disc svg,.hero .disc img{aspect-ratio:auto;border-radius:0;object-fit:contain;width:auto;max-width:100%;height:auto;max-height:460px;margin:0 auto;filter:drop-shadow(0 26px 22px rgba(20,40,28,.38)) drop-shadow(0 4px 6px rgba(0,0,0,.25));animation:zoomIn 1.4s cubic-bezier(.2,.8,.2,1) both,liftFloat 6s ease-in-out 1.4s infinite}'
+    + '@keyframes liftFloat{0%,100%{transform:translateY(0);filter:drop-shadow(0 26px 22px rgba(20,40,28,.38)) drop-shadow(0 4px 6px rgba(0,0,0,.25))}50%{transform:translateY(-14px);filter:drop-shadow(0 42px 30px rgba(20,40,28,.26)) drop-shadow(0 6px 8px rgba(0,0,0,.2))}}'
+    + '@media(max-width:860px){.hero .disc{width:min(80vw,340px)}}'
+    + '@media(prefers-reduced-motion:reduce){.hero .disc svg,.hero .disc img{animation:none}}';
   var list = document.getElementById('videos');
   String((d.brand || {}).videos || '').split('\n').forEach(function (line) {
     var id = (line.match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/|live\/)([\w-]{11})/) || [])[1];

@@ -370,10 +370,10 @@
         g.appendChild(field('Name (black)', data.brand, 'name')); g.appendChild(field('Second word (blue)', data.brand, 'suffix')); g.appendChild(imageField('Support payment QR code (shown on the Contribute page)', data.brand, 'qr', true)); g.appendChild(imageField('Site background (replaces the cloud pattern)', data.brand, 'siteBg', true, 1600)); g.appendChild(imageField('TL Hub logo', data.brand, 'tlLogo', true)); g.appendChild(imageField('TL Hub background', data.brand, 'tlBg', false)); g.appendChild(field('Tutorial videos: one per line, for example  How to install the font | https://youtu.be/...', data.brand, 'videos', true)); g.appendChild(field('Quick links: one per line, for example  Dzongkha Dictionary | https://example.com', data.brand, 'links', true)); g.appendChild(imageField('Header logo (shown before the name)', data.brand, 'logo', true));
       });
       panel('brand', 'Homepage introduction', 'The first content visitors see when they open your website.', function (g) {
-        g.appendChild(field('Small line above the headline', data.hero, 'eyebrow')); g.appendChild(field('Headline', data.hero, 'title')); g.appendChild(field('Headline ending (blue italics)', data.hero, 'accent')); g.appendChild(field('Short description', data.hero, 'sub', true)); g.appendChild(imageField('First home image or logo (empty shows the lotus)', data.hero, 'image', true)); g.appendChild(imageField('Second home image or logo (takes turns with the first)', data.hero, 'image2', true));
+        g.appendChild(field('Small line above the headline', data.hero, 'eyebrow')); g.appendChild(field('Headline', data.hero, 'title')); g.appendChild(field('Headline ending (blue italics)', data.hero, 'accent')); g.appendChild(field('Short description', data.hero, 'sub', true)); g.appendChild(imageField('First home image or logo (empty shows the lotus)', data.hero, 'image', true, 900)); g.appendChild(imageField('Second home image or logo (takes turns with the first)', data.hero, 'image2', true, 900));
         data.hero.more = data.hero.more || [];
         data.hero.more.forEach(function (slot, i) {
-          g.appendChild(imageField('Home image or logo ' + (i + 3), slot, 'image', true));
+          g.appendChild(imageField('Home image or logo ' + (i + 3), slot, 'image', true, 900));
           var gone = el('button', 'mini', 'Remove image slot ' + (i + 3)); gone.type = 'button';
           gone.addEventListener('click', function () { data.hero.more.splice(i, 1); save(); draw(); });
           g.appendChild(gone);
