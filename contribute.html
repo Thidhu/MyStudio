@@ -9,6 +9,25 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="style.css">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaina+2:wght@400..800&family=Jomolhari&display=swap" rel="stylesheet">
+<style>
+.give-top{padding:clamp(2.5rem,5vw,4rem) 0 0}.give-top .lead{margin-bottom:0}.give-section{padding-top:clamp(1.5rem,3vw,2.2rem)}
+.give-grid{display:block;max-width:760px;margin-inline:auto}
+.give-choose{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2rem}
+@media(max-width:700px){.give-choose{grid-template-columns:1fr}}
+.give-pick{display:flex;flex-direction:column;align-items:flex-start;gap:.6rem;padding:1.6rem;text-align:left;font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:18px;cursor:pointer;transition:transform .25s,box-shadow .25s,border-color .25s}
+.give-pick:hover,.give-pick:focus-visible{transform:translateY(-4px);border-color:var(--blue);box-shadow:0 14px 30px rgba(32,35,31,.12)}
+.give-pick[aria-expanded="true"]{border-color:var(--blue);box-shadow:0 0 0 3px rgba(49,92,73,.18)}
+.give-pick .ico{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:#e3eee5;color:#315c49}
+.give-pick:nth-child(2) .ico{background:rgba(230,170,40,.2);color:#9a6b05}
+.give-pick strong{font:700 1.3rem var(--sans)}
+.give-pick span.sub{color:var(--muted);line-height:1.5;font-size:.97rem}.give-pick .go{font-size:.97rem}
+.give-pick .go{margin-top:auto;font-weight:700;color:var(--blue)}
+.give-panel{margin-top:1.4rem;animation:givePanel .45s ease both}
+.give-panel[hidden]{display:none}
+@keyframes givePanel{from{opacity:0;transform:translateY(14px)}}
+.give-close{align-self:flex-end;background:none;border:0;font:600 .9rem var(--sans);color:var(--muted);cursor:pointer;padding:0}
+.give-close:hover{color:var(--ink)}
+</style>
 </head>
 <body data-page="Contribute">
 <a class="skip-link" href="#main-content">Skip to content</a>
@@ -26,8 +45,25 @@
 </div></section>
 
 <section class="give-section"><div class="wrap give-grid">
+  <div class="give-choose" role="group" aria-label="How would you like to contribute?">
+    <button type="button" class="give-pick" data-open="panelShare" aria-expanded="false" aria-controls="panelShare">
+      <span class="ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span>
+      <strong>Share your designs or work</strong>
+      <span class="sub">Fonts, designs, documents or anything creative. After a review, it appears in Downloads with your name.</span>
+      <span class="go">Share my work &rarr;</span>
+    </button>
+    <button type="button" class="give-pick" data-open="panelFund" aria-expanded="false" aria-controls="panelFund">
+      <span class="ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 5 6.3 5c2 0 3.5 1.1 4.2 2.4h3C14.200 6.100 15.700 5 17.700 5 21 5 23.100 8.300 21.600 11.800 19.500 16.400 12 21 12 21z"/></svg></span>
+      <strong>A little appreciation</strong>
+      <span class="sub">Everything here is free. If it helped you, a small gift supports the creator. It is completely optional.</span>
+      <span class="go">Show ways to give &rarr;</span>
+    </button>
+  </div>
 
+
+  <div class="give-panel" id="panelShare" hidden>
   <form id="giveForm" class="give-card" novalidate>
+    <button type="button" class="give-close" data-close>Close &times;</button>
     <h3>Send your work</h3>
     <fieldset class="give-kinds">
       <legend>What are you sharing?</legend>
@@ -49,8 +85,11 @@
     <button class="btn fill" type="submit">Send my contribution</button>
     <p id="giveStatus" role="status" aria-live="polite"></p>
   </form>
+  </div>
 
+  <div class="give-panel" id="panelFund" hidden>
   <aside class="give-card give-fund">
+    <button type="button" class="give-close" data-close>Close &times;</button>
     <h3>A little appreciation</h3>
     <p>Everything in Downloads is shared for free. If my work has helped you, a small gift helps me keep creating and sharing. It is completely optional.</p>
     <div class="give-amounts" role="group" aria-label="Suggested amounts">
@@ -70,6 +109,7 @@
     </div>
     <p class="give-note">Payments go straight from your own banking app. This website does not handle money.</p>
   </aside>
+  </div>
 
 </div></section>
 </main>
@@ -80,5 +120,19 @@
 <script src="cloud.js"></script>
 <script src="app.js"></script>
 <script src="contribute.js"></script>
+<script>
+(function () {
+  var picks = document.querySelectorAll('.give-pick'), panels = document.querySelectorAll('.give-panel');
+  function show(id) {
+    panels.forEach(function (p) { p.hidden = p.id !== id; });
+    picks.forEach(function (b) { b.setAttribute('aria-expanded', String(!!id && b.dataset.open === id)); });
+    var p = id && document.getElementById(id);
+    if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  picks.forEach(function (b) { b.addEventListener('click', function () { show(b.getAttribute('aria-expanded') === 'true' ? '' : b.dataset.open); }); });
+  document.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', function () { show(''); }); });
+  if (location.hash === '#share') show('panelShare'); if (location.hash === '#appreciate') show('panelFund');
+})();
+</script>
 </body>
 </html>

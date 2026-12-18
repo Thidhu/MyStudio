@@ -371,6 +371,16 @@
       });
       panel('brand', 'Homepage introduction', 'The first content visitors see when they open your website.', function (g) {
         g.appendChild(field('Small line above the headline', data.hero, 'eyebrow')); g.appendChild(field('Headline', data.hero, 'title')); g.appendChild(field('Headline ending (blue italics)', data.hero, 'accent')); g.appendChild(field('Short description', data.hero, 'sub', true)); g.appendChild(imageField('First home image or logo (empty shows the lotus)', data.hero, 'image', true)); g.appendChild(imageField('Second home image or logo (takes turns with the first)', data.hero, 'image2', true));
+        data.hero.more = data.hero.more || [];
+        data.hero.more.forEach(function (slot, i) {
+          g.appendChild(imageField('Home image or logo ' + (i + 3), slot, 'image', true));
+          var gone = el('button', 'mini', 'Remove image slot ' + (i + 3)); gone.type = 'button';
+          gone.addEventListener('click', function () { data.hero.more.splice(i, 1); save(); draw(); });
+          g.appendChild(gone);
+        });
+        var more = el('button', 'add', '+ Add another home image'); more.type = 'button';
+        more.addEventListener('click', function () { data.hero.more.push({ image: '' }); save(); draw(); });
+        g.appendChild(more);
       });
     } else if (activeSection === 'clients') {
       panel('clients', 'Client logos', 'The trusted-by section is hidden on your website while this list is empty.', function (g) { g.appendChild(list('Client list', data.clients, { name: '', image: '' }, function (b, c) { b.appendChild(field('Client name', c, 'name')); b.appendChild(imageField('Logo', c, 'image', true)); })); });

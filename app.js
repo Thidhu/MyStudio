@@ -75,13 +75,16 @@
   $('heroSub').textContent = h.sub || '';
   var art = $('heroArt');
   if (h.image) { art.textContent = ''; art.appendChild(img(h.image, 'Featured artwork')); }
-  if (h.image2) {
-    // Show the first and second image one after the other.
-    var one = el('div', 'slide show'), two = el('div', 'slide');
-    while (art.firstChild) one.appendChild(art.firstChild);
-    two.appendChild(img(h.image2, 'Second featured artwork'));
-    art.appendChild(one); art.appendChild(two); art.classList.add('swap');
-    setInterval(function () { one.classList.toggle('show'); two.classList.toggle('show'); }, 4500);
+  var extra = [h.image2].concat((h.more || []).map(function (m) { return m && m.image; })).filter(Boolean);
+  if (extra.length) {
+    // Show the first image, then each extra image in turn, then start again.
+    var slides = [el('div', 'slide show')];
+    while (art.firstChild) slides[0].appendChild(art.firstChild);
+    extra.forEach(function (src, i) { var s = el('div', 'slide'); s.appendChild(img(src, 'Featured artwork ' + (i + 2))); slides.push(s); });
+    slides.forEach(function (s) { art.appendChild(s); });
+    art.classList.add('swap');
+    var now = 0;
+    setInterval(function () { slides[now].classList.remove('show'); now = (now + 1) % slides.length; slides[now].classList.add('show'); }, 4500);
   }
 
   var clients = d.clients || [];
