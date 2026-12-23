@@ -24,6 +24,16 @@
   }
 
   if (!form) return;
+  // Fills in the title from the file's name (a title typed by the visitor is never replaced).
+  (function () {
+    var input = form.elements.file, title = form.elements.title, last = '';
+    if (!input || !title) return;
+    input.addEventListener('change', function () {
+      var file = input.files[0]; if (!file) return;
+      var nm = file.name.replace(/\.[^.\s]{1,6}$/, '').replace(/_+/g, ' ').replace(/\s*-\s*/g, ' ').replace(/\s+/g, ' ').trim();
+      if (nm && (!title.value.trim() || title.value === last)) { title.value = nm; last = nm; }
+    });
+  })();
   // Shows a picture of the chosen file, the same kind as in Downloads.
   (function () {
     var input = form.elements.file; if (!input) return;

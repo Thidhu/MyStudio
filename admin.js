@@ -59,14 +59,14 @@
     };
     r.readAsDataURL(file);
   }
-  function imageField(label, obj, key, keepAlpha, max) {
+  function imageField(label, obj, key, keepAlpha, max, nameKey) {
     var w = el('div', 'f', label), pic = el('img', 'thumb');
     pic.alt = ''; pic.hidden = !obj[key]; pic.src = obj[key] || '';
     var f = el('input'); f.type = 'file'; f.accept = 'image/*';
     f.addEventListener('change', function () {
-      if (!f.files[0]) return;
-      resize(f.files[0], max || (keepAlpha ? 500 : 1200), keepAlpha, function (url, blob) {
-        function set(v) { obj[key] = v; pic.src = v; pic.hidden = false; save(); }
+      var file = f.files[0]; if (!file) return;
+      resize(file, max || (keepAlpha ? 500 : 1200), keepAlpha, function (url, blob) {
+        function set(v) { obj[key] = v; pic.src = v; pic.hidden = false; save(); if (nameKey && autoFill(obj, file.name, nameKey)) redrawItem(obj); }
         if (window.Cloud && Cloud.on && Cloud.loggedIn()) {
           say('Uploading image...');
           Cloud.ensure().then(function () { return Cloud.upload(blob, keepAlpha ? 'png' : 'jpg'); }).then(function (pub) { set(pub); say('Image uploaded. Click Save to website to publish it.'); })
@@ -93,6 +93,42 @@
       return new Promise(function (ok) { resize(b, 600, false, function (url, blob) { ok({ url: url, blob: blob }); }); });
     });
   }
+  // ---------- names filled in from file names ----------
+  function niceName(n) {
+    var s = String(n || '').split('?')[0].split('/').pop();
+    try { s = decodeURIComponent(s); } catch (e) {}
+    return s.replace(/\.[^.\s]{1,6}$/, '').replace(/_+/g, ' ').replace(/\s*-\s*/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function typeFor(n) {
+    var e = ((String(n || '').split('?')[0].match(/\.([a-z0-9]{1,6})$/i) || [])[1] || '').toLowerCase();
+    if (/^(ttf|otf|woff2?)$/.test(e)) return 'Font';
+    if (e === 'pdf') return 'PDF';
+    if (/^(docx?|txt|rtf|odt|pptx?|xlsx?|csv)$/.test(e)) return 'Document';
+    if (/^(mp3|wav|m4a|ogg)$/.test(e)) return 'Audio';
+    if (/^(mp4|mov|webm)$/.test(e)) return 'Video';
+    return '';
+  }
+  // Fills the title (and, for downloads, the type) from a file's name. It never replaces a title you typed yourself.
+  function autoFill(obj, fileName, key) {
+    var k = key || 'title', name = niceName(fileName), changed = false;
+    if (name && (!obj[k] || /^New (product|project)$/.test(obj[k]) || obj[k] === obj.autoTitle)) {
+      if (obj[k] !== name) { obj[k] = name; changed = true; }
+      obj.autoTitle = name;
+    }
+    if ('type' in obj) {
+      var t = typeFor(fileName);
+      if (t && (!obj.type || obj.type === 'Logo' || obj.type === obj.autoType)) {
+        if (obj.type !== t) { obj.type = t; changed = true; }
+        obj.autoType = t;
+      }
+    }
+    if (changed) save();
+    return changed;
+  }
+  function redrawItem(obj) {
+    [data.clients, data.work, data.products].forEach(function (a) { var i = a.indexOf(obj); if (i > -1) { openArr = a; openIdx = i; } });
+    draw();
+  }
   function reopen(obj) { openArr = data.work.indexOf(obj) > -1 ? data.work : data.products; openIdx = openArr.indexOf(obj); draw(); }
   // Makes a preview picture from a PDF (first page) or an image file and stores it as the item's preview.
   function autoPreview(obj, src, name) {
@@ -118,10 +154,12 @@
     // Sets the file, then makes a preview automatically unless a custom preview image was added by hand.
     function chosen(url, name, src) {
       obj.file = url; obj.fileName = name; u.value = url; info.textContent = 'Current file: ' + name; save();
+      var filled = autoFill(obj, name);
       var auto = (!obj.image || obj.autoThumb) ? autoPreview(obj, src, name) : Promise.resolve(false);
       return auto.then(function (ok) {
-        if (ok) { reopen(obj); say('File and preview are ready. Click Save to website to publish them.'); }
-        else say('File added. Click Save to website to publish it.');
+        if (ok || filled) reopen(obj);
+        say(ok ? 'File and preview are ready' + (filled ? ', and its name is filled in' : '') + '. Click Save to website to publish them.'
+               : filled ? 'File added and its name filled in. Click Save to website to publish it.' : 'File added. Click Save to website to publish it.');
       });
     }
     f.addEventListener('change', function () {
@@ -133,6 +171,12 @@
         .catch(function (e) { say('Upload failed: ' + e.message); });
     });
     u.addEventListener('input', function () { obj.file = u.value; save(); });
+    u.addEventListener('change', function () {
+      var last = String(u.value || '').split('?')[0].split('/').pop();
+      if (!/\.[a-z0-9]{1,6}$/i.test(last)) return;
+      if (!obj.fileName) obj.fileName = last;
+      if (autoFill(obj, last)) { reopen(obj); say('Name filled in from the file link.'); }
+    });
     var pick = el('button', 'mini', 'Choose from uploaded files'); pick.type = 'button';
     pick.addEventListener('click', function () {
       if (!online()) { say('Log in with online saving turned on to see your uploaded files.'); return; }
@@ -295,7 +339,7 @@
       var add = el('button', 'mini', 'Add to Downloads'); add.type = 'button';
       add.addEventListener('click', function () {
         add.disabled = true;
-        var p = { id: 'p' + Date.now().toString(36), title: name.replace(/\.[^.]+$/, ''), type: isPdf(name) ? 'PDF' : 'File', description: '', image: '', file: url, fileName: name };
+        var p = { id: 'p' + Date.now().toString(36), title: niceName(name), type: typeFor(name) || 'File', description: '', image: '', file: url, fileName: name };
         data.products.push(p); save();
         autoPreview(p, url, name).then(function () { activeSection = 'downloads'; openArr = data.products; openIdx = data.products.length - 1; draw(); say('Added to Downloads. Add a description, then click Save to website.'); });
       });
@@ -383,11 +427,11 @@
         g.appendChild(more);
       });
     } else if (activeSection === 'clients') {
-      panel('clients', 'Client logos', 'The trusted-by section is hidden on your website while this list is empty.', function (g) { g.appendChild(list('Client list', data.clients, { name: '', image: '' }, function (b, c) { b.appendChild(field('Client name', c, 'name')); b.appendChild(imageField('Logo', c, 'image', true)); })); });
+      panel('clients', 'Client logos', 'The trusted-by section is hidden on your website while this list is empty.', function (g) { g.appendChild(list('Client list', data.clients, { name: '', image: '' }, function (b, c) { b.appendChild(field('Client name', c, 'name')); b.appendChild(imageField('Logo', c, 'image', true, undefined, 'name')); })); });
       panel('clients', 'Services', 'Describe the creative services you provide.', function (g) { g.appendChild(list('Services list', data.services, { title: '', text: '' }, function (b, s) { b.appendChild(field('Title', s, 'title')); b.appendChild(field('Description', s, 'text', true)); })); });
     } else if (activeSection === 'projects') {
       panel('projects', 'Work categories', 'Projects use the category ID. If you change an ID, reselect it on affected projects.', function (g) { g.appendChild(list('Categories', data.categories, { id: 'new', label: 'New' }, function (b, c) { b.appendChild(field('Short ID (letters only, no spaces)', c, 'id')); b.appendChild(field('Label shown on the site', c, 'label')); })); });
-      panel('projects', 'Portfolio projects', 'Add your work and assign each project to a category.', function (g) { g.appendChild(list('Projects', data.work, { title: 'New project', category: (data.categories[0] || {}).id, image: '' }, function (b, w) { b.appendChild(field('Title', w, 'title')); b.appendChild(select('Category', w, 'category', data.categories)); b.appendChild(imageField('Image', w, 'image', false)); b.appendChild(fileField('Or add a project file (PDF, font, document...). A preview picture is made automatically.', w)); })); });
+      panel('projects', 'Portfolio projects', 'Add your work and assign each project to a category.', function (g) { g.appendChild(list('Projects', data.work, { title: 'New project', category: (data.categories[0] || {}).id, image: '' }, function (b, w) { b.appendChild(field('Title', w, 'title')); b.appendChild(select('Category', w, 'category', data.categories)); b.appendChild(imageField('Image', w, 'image', false, undefined, 'title')); b.appendChild(fileField('Or add a project file (PDF, font, document...). A preview picture is made automatically.', w)); })); });
     } else if (activeSection === 'downloads') {
       panel('downloads', 'Download library', 'Each item appears on your website with a download button. The section is hidden while this list is empty.', function (g) {
         g.appendChild(list('Files and resources', data.products, function () { return { id: 'p' + Date.now().toString(36), title: 'New product', type: 'Logo', description: '', image: '', file: '', fileName: '' }; }, function (b, p) { b.appendChild(field('Title', p, 'title')); b.appendChild(field('Author or publisher (credit shown on the card)', p, 'author')); b.appendChild(field('Type (Logo, Font, Template...)', p, 'type')); b.appendChild(field('Short description', p, 'description', true)); b.appendChild(imageField('Preview image (made automatically from a PDF or image file; upload your own to replace it)', p, 'image', false)); b.appendChild(previewButton(p)); b.appendChild(fileField('Download file (max 50 MB)', p)); }));
