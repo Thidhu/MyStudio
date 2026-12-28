@@ -15,6 +15,14 @@
         : 'Scan the code with your banking app and enter any amount you like. Thank you!';
     });
   });
+  // Amount already chosen in the download pop-up
+  var picked = (location.search.match(/[?&]amt=(\d+)/) || [])[1];
+  if (picked) {
+    var match = Array.prototype.filter.call(amounts, function (b) { return b.dataset.amt.replace(/\D/g, '') === picked; })[0];
+    var other = document.querySelector('.give-amount[data-amt=""]');
+    if (match || other) (match || other).click();
+    if (!match && hint) hint.textContent = 'Scan the code with your banking app and enter Nu. ' + picked + '. Thank you!';
+  }
   // no QR code saved yet: point people to a message instead
   var support = document.getElementById('support'), noQr = document.getElementById('noQr');
   if (support && noQr) {

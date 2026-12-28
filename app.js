@@ -136,6 +136,47 @@
     $('steps').appendChild(box);
   });
 
+  // Pop-up shown before a download: give a little, or just download.
+  function askToGive(link, counted) {
+    var box = document.createElement('dialog');
+    if (!box.showModal) { startDownload(); return; } // very old browsers: download straight away
+    box.className = 'ask';
+    box.setAttribute('aria-labelledby', 'askTitle');
+    box.innerHTML = '<button type="button" class="ask-close" aria-label="Close">&times;</button>'
+      + '<div class="ask-top"><span class="ask-heart" aria-hidden="true">&#10084;</span>'
+      + '<h3 id="askTitle">You are downloading for free</h3></div>'
+      + '<p>You can donate or contribute a little amount as appreciation.</p>'
+      + '<p class="ask-why">Your support helps us to contribute for the public.</p>'
+      + '<div class="ask-amounts" role="group" aria-label="Choose an amount">'
+      + [100, 250, 500].map(function (n) { return '<button type="button" data-n="' + n + '" aria-pressed="false">Nu. ' + n + '</button>'; }).join('')
+      + '</div>'
+      + '<label class="ask-own">Or give any amount you wish (Nu.)<input type="number" min="1" step="1" inputmode="numeric" placeholder="Your own amount"></label>'
+      + '<div class="ask-go"><a class="btn fill" href="contribute.html#appreciate" target="_blank" rel="noopener">Yes, I want to donate as an appreciation</a>'
+      + '<button type="button" class="ghost">No, just download it</button></div>'
+      + '<p class="ask-note">Donating is purely optional. Your download is free either way.</p>';
+    var picks = box.querySelectorAll('.ask-amounts button'), own = box.querySelector('.ask-own input'), give = box.querySelector('a');
+    function choose(n, chip) {
+      picks.forEach(function (x) { x.setAttribute('aria-pressed', String(x === chip)); });
+      give.href = 'contribute.html' + (n > 0 ? '?amt=' + n : '') + '#appreciate';
+    }
+    picks.forEach(function (b) { b.addEventListener('click', function () { own.value = ''; choose(Number(b.dataset.n), b); }); });
+    own.addEventListener('input', function () { choose(Math.floor(Number(own.value)), null); });
+    function startDownload() {
+      var a = document.createElement('a');
+      a.href = link.href; a.rel = 'noopener';
+      if (link.hasAttribute('download')) a.setAttribute('download', '');
+      document.body.appendChild(a); a.click(); a.remove();
+      counted();
+    }
+    // Contribute opens its page in a new tab, and the file still downloads here.
+    box.querySelector('a').addEventListener('click', function () { startDownload(); box.close(); });
+    box.querySelector('.ghost').addEventListener('click', function () { startDownload(); box.close(); });
+    box.querySelector('.ask-close').addEventListener('click', function () { box.close(); });
+    box.addEventListener('click', function (e) { if (e.target === box) box.close(); });
+    box.addEventListener('close', function () { box.remove(); });
+    document.body.appendChild(box); box.showModal();
+  }
+
   var prods = d.products || [], cards = [];
   if (!prods.length) $('prods').appendChild(el('p', null, 'New downloads are coming soon.'));
   prods.forEach(function (p) {
@@ -163,9 +204,12 @@
     if (f) { btn.href = f; btn.rel = 'noopener'; }
     else { btn.removeAttribute('href'); btn.setAttribute('aria-disabled', 'true'); btn.classList.add('disabled'); btn.textContent = 'File unavailable'; }
     function show(n) { cnt.textContent = n + (Number(n) === 1 ? ' download' : ' downloads'); }
-    btn.addEventListener('click', function () {
-      if (!(window.Cloud && Cloud.on) || !p.id || !btn.getAttribute('href')) return;
-      Cloud.hit(p.id).then(function (n) { if (n) show(n); });
+    btn.addEventListener('click', function (e) {
+      if (!btn.getAttribute('href')) return;
+      e.preventDefault();
+      askToGive(btn, function () {
+        if (window.Cloud && Cloud.on && p.id) Cloud.hit(p.id).then(function (n) { if (n) show(n); });
+      });
     });
     row.appendChild(btn); row.appendChild(cnt); card.appendChild(row); $('prods').appendChild(card);
     cards.push({ p: p, show: show });

@@ -299,3 +299,24 @@ nav ul a.give:hover,nav ul a.give.on{background:var(--blue);color:var(--blue-ink
 
 /* document previews show the top of the page */
 .pv.doc img{object-position:top}
+
+/* Pop-up before a download */
+.ask{width:min(92vw,430px);max-height:92vh;overflow-y:auto;border:0;border-radius:20px;padding:0 0 1rem;background:var(--bg);color:var(--ink);text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.ask::backdrop{background:rgba(10,20,15,.65)}
+.ask-top{padding:1.6rem 1.5rem 1.3rem;background:linear-gradient(135deg,#ffd166,#ff8a5b 55%,#f25f8a);color:#2b0f14}
+.ask-heart{display:inline-grid;place-items:center;width:3.2rem;height:3.2rem;border-radius:50%;background:#fff;color:#d6215b;font-size:1.6rem;animation:beat 1.2s ease 3}
+@keyframes beat{50%{transform:scale(1.15)}}
+.ask h3{margin:.7rem 0 0;font:700 1.35rem var(--sans)}
+.ask p{margin:1rem 0 0;padding:0 1.5rem}
+.ask p.ask-why{margin-top:.4rem;font-weight:700}
+.ask-amounts{display:flex;justify-content:center;gap:.5rem;margin:1rem 0}
+.ask-amounts button{font:700 .95rem var(--sans);padding:.55rem .9rem;border:2px solid #f0a020;border-radius:10px;background:transparent;color:var(--ink);cursor:pointer}
+.ask-amounts button[aria-pressed="true"]{background:#ffd166;color:#2b0f14}
+.ask-go{display:flex;flex-direction:column;gap:.4rem;padding:0 1.5rem}
+.ask-own{display:flex;flex-direction:column;gap:.35rem;margin:0 1.5rem 1rem;font-size:.92rem;font-weight:600}
+.ask-own input{font:600 1rem var(--sans);text-align:center;padding:.6rem;border:2px solid #f0a020;border-radius:10px;background:var(--bg);color:var(--ink);width:100%}
+.ask p.ask-note{margin-top:.7rem;font-size:.86rem;color:var(--muted)}
+.ask .ask-go .btn.fill{background:#c81e5b;color:#fff}
+.ask-go .ghost{border:2px solid var(--line);border-radius:9px;background:none;color:var(--ink);font:600 .95rem var(--sans);padding:.7rem;cursor:pointer}
+.ask-close{position:absolute;top:.5rem;right:.7rem;border:0;background:none;color:#2b0f14;font-size:1.6rem;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.ask-heart{animation:none}}
