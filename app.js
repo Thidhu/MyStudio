@@ -350,6 +350,36 @@ function siteExtras(d) {
   items.push({ name: 'Contribute your work', url: 'contribute.html' });
   var support = document.getElementById('support');
   if (support && own.qr) { document.getElementById('qr').src = own.qr; support.hidden = false; }
+  // Quick ways to pay: copy the account number, or save the QR code to open in a banking app.
+  if (support) {
+    if (own.accountNo) {
+      var pay = make('div', 'pay-box'), copy = make('button', 'btn fill', 'Copy account number'), num = make('strong', 'pay-no', own.accountNo);
+      copy.type = 'button';
+      pay.appendChild(make('span', null, [own.bankName, own.accountName].filter(Boolean).join(' · ')));
+      pay.appendChild(num); pay.appendChild(copy);
+      var selectIt = function () { window.getSelection().selectAllChildren(num); copy.textContent = 'Selected. Now copy it'; };
+      copy.addEventListener('click', function () {
+        if (!navigator.clipboard) return selectIt();
+        navigator.clipboard.writeText(String(own.accountNo).replace(/\s+/g, '')).then(function () {
+          copy.textContent = 'Copied ✓';
+          setTimeout(function () { copy.textContent = 'Copy account number'; }, 2500);
+        }, selectIt);
+      });
+      support.parentNode.insertBefore(pay, support);
+      var none = document.getElementById('noQr'); if (none) none.remove();
+    }
+    if (own.qr) {
+      var keep = make('button', 'btn ghost pay-save', 'Save QR code');
+      keep.type = 'button';
+      keep.addEventListener('click', function () {
+        fetch(own.qr).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (file) {
+          var a = make('a'); a.href = URL.createObjectURL(file); a.download = 'payment-qr.' + (file.type.split('/')[1] || 'png');
+          document.body.appendChild(a); a.click(); a.remove();
+        }).catch(function () { window.open(own.qr, '_blank'); });
+      });
+      support.appendChild(keep);
+    }
+  }
   // Home image in its real shape, with a soft shadow that makes it look lifted off the page.
   css.textContent += '.hero .disc:before,.hero .disc:after{display:none}'
     + '.hero .disc{aspect-ratio:auto;width:min(100%,460px)}'
