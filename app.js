@@ -131,6 +131,21 @@ function saveQrButton(own) {
 
   (d.services || []).forEach(function (s) {
     var box = el('div'); box.appendChild(el('h3', null, s.title)); box.appendChild(el('p', null, s.text));
+    if (s.image) {
+      var shot = document.createElement('button'), pic = document.createElement('img');
+      shot.type = 'button'; shot.className = 'svc-shot';
+      pic.src = s.image; pic.alt = 'Sample of ' + (s.title || 'this service'); pic.loading = 'lazy';
+      shot.appendChild(pic); box.insertBefore(shot, box.firstChild);
+      // Tap the sample to see the whole picture.
+      shot.addEventListener('click', function () {
+        var view = document.createElement('dialog'), full = pic.cloneNode();
+        if (!view.showModal) return;
+        view.className = 'svc-view'; view.appendChild(full);
+        view.addEventListener('click', function () { view.close(); });
+        view.addEventListener('close', function () { view.remove(); });
+        document.body.appendChild(view); view.showModal();
+      });
+    }
     $('servicesList').appendChild(box);
   });
 

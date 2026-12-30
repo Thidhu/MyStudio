@@ -331,3 +331,11 @@ nav ul a.give:hover,nav ul a.give.on{background:var(--blue);color:var(--blue-ink
 .give-contact .btn{font-size:.85rem;padding:.4rem .8rem}
 #giveThanks{margin:0;font-weight:700;text-align:center}
 #giveSentBtn[hidden]{display:none}
+.ask .ask-go{margin-top:1rem}
+.ask .ask-qr{width:min(55%,200px)}
+/* Work samples on the Services page */
+.svc-shot{display:block;width:100%;margin:0 0 1rem;padding:0;border:0;background:none;cursor:zoom-in}
+.svc-shot img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px}
+.svc-view{padding:0;border:0;background:none;max-width:94vw;max-height:92vh;cursor:zoom-out}
+.svc-view img{display:block;max-width:94vw;max-height:92vh}
+.svc-view::backdrop{background:rgba(0,0,0,.85)}
