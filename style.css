@@ -325,3 +325,9 @@ nav ul a.give:hover,nav ul a.give.on{background:var(--blue);color:var(--blue-ink
 .pay-box{display:flex;flex-direction:column;align-items:center;gap:.4rem;padding:1rem;border:2px dashed #d49a1b;border-radius:12px;text-align:center}
 .pay-no{font-size:1.5rem;letter-spacing:.06em;user-select:all;word-break:break-all}
 .pay-save{display:block;margin:.6rem auto 0}
+.ask .pay-box{margin:1rem 1.5rem 0}
+.ask-qr{display:block;width:min(60%,220px);margin:1rem auto 0;border-radius:10px}
+.ask .ask-done{display:block;margin:.8rem auto 0}
+.give-contact .btn{font-size:.85rem;padding:.4rem .8rem}
+#giveThanks{margin:0;font-weight:700;text-align:center}
+#giveSentBtn[hidden]{display:none}

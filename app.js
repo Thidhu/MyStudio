@@ -1,3 +1,32 @@
+// Payment helpers, shared by the download pop-up and the Contribute page.
+function accountBox(own) {
+  var pay = document.createElement('div'), who = document.createElement('span'), num = document.createElement('strong'), copy = document.createElement('button');
+  pay.className = 'pay-box'; num.className = 'pay-no'; copy.className = 'btn fill'; copy.type = 'button';
+  who.textContent = [own.bankName, own.accountName].filter(Boolean).join(' · ');
+  num.textContent = own.accountNo; copy.textContent = 'Copy account number';
+  function selectIt() { window.getSelection().selectAllChildren(num); copy.textContent = 'Selected. Now copy it'; }
+  copy.addEventListener('click', function () {
+    if (!navigator.clipboard) return selectIt();
+    navigator.clipboard.writeText(String(own.accountNo).replace(/\s+/g, '')).then(function () {
+      copy.textContent = 'Copied ✓';
+      setTimeout(function () { copy.textContent = 'Copy account number'; }, 2500);
+    }, selectIt);
+  });
+  pay.appendChild(who); pay.appendChild(num); pay.appendChild(copy);
+  return pay;
+}
+function saveQrButton(own) {
+  var keep = document.createElement('button');
+  keep.className = 'btn ghost pay-save'; keep.type = 'button'; keep.textContent = 'Save QR code';
+  keep.addEventListener('click', function () {
+    fetch(own.qr).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (file) {
+      var a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = 'payment-qr.' + (file.type.split('/')[1] || 'png');
+      document.body.appendChild(a); a.click(); a.remove();
+    }).catch(function () { window.open(own.qr, '_blank'); });
+  });
+  return keep;
+}
+
 (function () {
   function start(d) {
   // Drafts saved by the admin panel are shown only when the page is opened with ?preview
@@ -139,28 +168,26 @@
   // Pop-up shown before a download: give a little, or just download.
   function askToGive(link, counted) {
     var box = document.createElement('dialog');
-    if (!box.showModal) { startDownload(); return; } // very old browsers: download straight away
+    var saidNo = false;
+    try { saidNo = localStorage.getItem('askedNo') === new Date().toDateString(); } catch (e) {}
+    if (saidNo || !box.showModal) { startDownload(); return; } // said no today, or a very old browser
     box.className = 'ask';
     box.setAttribute('aria-labelledby', 'askTitle');
     box.innerHTML = '<button type="button" class="ask-close" aria-label="Close">&times;</button>'
       + '<div class="ask-top"><span class="ask-heart" aria-hidden="true">&#10084;</span>'
       + '<h3 id="askTitle">You are downloading for free</h3></div>'
-      + '<p>You can donate or contribute a little amount as appreciation.</p>'
-      + '<p class="ask-why">Your support helps us to contribute for the public.</p>'
-      + '<div class="ask-amounts" role="group" aria-label="Choose an amount">'
-      + [100, 250, 500].map(function (n) { return '<button type="button" data-n="' + n + '" aria-pressed="false">Nu. ' + n + '</button>'; }).join('')
-      + '</div>'
-      + '<label class="ask-own">Or give any amount you wish (Nu.)<input type="number" min="1" step="1" inputmode="numeric" placeholder="Your own amount"></label>'
-      + '<div class="ask-go"><a class="btn fill" href="contribute.html#appreciate" target="_blank" rel="noopener">Yes, I want to donate as an appreciation</a>'
+      + '<p class="ask-why">A small gift helps us contribute for the public.</p>'
+      + '<div class="ask-pay"></div>'
+      + '<div class="ask-go"><button type="button" class="btn fill">Yes, I want to donate as an appreciation</button>'
       + '<button type="button" class="ghost">No, just download it</button></div>'
       + '<p class="ask-note">Donating is purely optional. Your download is free either way.</p>';
-    var picks = box.querySelectorAll('.ask-amounts button'), own = box.querySelector('.ask-own input'), give = box.querySelector('a');
-    function choose(n, chip) {
-      picks.forEach(function (x) { x.setAttribute('aria-pressed', String(x === chip)); });
-      give.href = 'contribute.html' + (n > 0 ? '?amt=' + n : '') + '#appreciate';
+    // QR code first, then the account number to copy.
+    var me = d.brand || {}, pay = box.querySelector('.ask-pay');
+    if (me.qr) {
+      var img = document.createElement('img'); img.className = 'ask-qr'; img.src = me.qr; img.alt = 'Payment QR code';
+      pay.appendChild(img); pay.appendChild(saveQrButton(me));
     }
-    picks.forEach(function (b) { b.addEventListener('click', function () { own.value = ''; choose(Number(b.dataset.n), b); }); });
-    own.addEventListener('input', function () { choose(Math.floor(Number(own.value)), null); });
+    if (me.accountNo) pay.appendChild(accountBox(me));
     function startDownload() {
       var a = document.createElement('a');
       a.href = link.href; a.rel = 'noopener';
@@ -168,9 +195,24 @@
       document.body.appendChild(a); a.click(); a.remove();
       counted();
     }
-    // Contribute opens its page in a new tab, and the file still downloads here.
-    box.querySelector('a').addEventListener('click', function () { startDownload(); box.close(); });
-    box.querySelector('.ghost').addEventListener('click', function () { startDownload(); box.close(); });
+    // Yes: thank them and start the download. The QR code and account number stay on screen.
+    var yes = box.querySelector('.ask-go .btn');
+    yes.addEventListener('click', function () {
+      if (!me.qr && !me.accountNo) { startDownload(); window.location.href = 'contribute.html#appreciate'; return; }
+      // Real file downloads can start now. Other links wait, so they do not replace this pop-up.
+      var now = link.hasAttribute('download') || /[?&]download=/.test(link.href);
+      if (now) startDownload();
+      box.querySelector('h3').textContent = 'Thank you for your kindness';
+      var close = document.createElement('button'); close.type = 'button'; close.className = 'btn ghost ask-done';
+      close.textContent = now ? 'Close' : 'Get my download';
+      close.addEventListener('click', function () { if (!now) startDownload(); box.close(); });
+      box.querySelector('.ask-go').replaceWith(close);
+    });
+    // No: download, and do not ask again today.
+    box.querySelector('.ghost').addEventListener('click', function () {
+      try { localStorage.setItem('askedNo', new Date().toDateString()); } catch (e) {}
+      startDownload(); box.close();
+    });
     box.querySelector('.ask-close').addEventListener('click', function () { box.close(); });
     box.addEventListener('click', function (e) { if (e.target === box) box.close(); });
     box.addEventListener('close', function () { box.remove(); });
@@ -353,32 +395,10 @@ function siteExtras(d) {
   // Quick ways to pay: copy the account number, or save the QR code to open in a banking app.
   if (support) {
     if (own.accountNo) {
-      var pay = make('div', 'pay-box'), copy = make('button', 'btn fill', 'Copy account number'), num = make('strong', 'pay-no', own.accountNo);
-      copy.type = 'button';
-      pay.appendChild(make('span', null, [own.bankName, own.accountName].filter(Boolean).join(' · ')));
-      pay.appendChild(num); pay.appendChild(copy);
-      var selectIt = function () { window.getSelection().selectAllChildren(num); copy.textContent = 'Selected. Now copy it'; };
-      copy.addEventListener('click', function () {
-        if (!navigator.clipboard) return selectIt();
-        navigator.clipboard.writeText(String(own.accountNo).replace(/\s+/g, '')).then(function () {
-          copy.textContent = 'Copied ✓';
-          setTimeout(function () { copy.textContent = 'Copy account number'; }, 2500);
-        }, selectIt);
-      });
-      support.parentNode.insertBefore(pay, support);
+      support.parentNode.insertBefore(accountBox(own), support.nextSibling);
       var none = document.getElementById('noQr'); if (none) none.remove();
     }
-    if (own.qr) {
-      var keep = make('button', 'btn ghost pay-save', 'Save QR code');
-      keep.type = 'button';
-      keep.addEventListener('click', function () {
-        fetch(own.qr).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (file) {
-          var a = make('a'); a.href = URL.createObjectURL(file); a.download = 'payment-qr.' + (file.type.split('/')[1] || 'png');
-          document.body.appendChild(a); a.click(); a.remove();
-        }).catch(function () { window.open(own.qr, '_blank'); });
-      });
-      support.appendChild(keep);
-    }
+    if (own.qr) support.appendChild(saveQrButton(own));
   }
   // Home image in its real shape, with a soft shadow that makes it look lifted off the page.
   css.textContent += '.hero .disc:before,.hero .disc:after{display:none}'

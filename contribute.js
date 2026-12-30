@@ -6,22 +6,27 @@
   var MAX = 10485760;
 
   // ----- suggested amounts -----
-  var amounts = document.querySelectorAll('.give-amount'), hint = document.getElementById('giveHint');
+  var amounts = document.querySelectorAll('.give-amount'), hint = document.getElementById('giveHint'), other = document.getElementById('giveOther');
+  function choose(n, chip) {
+    amounts.forEach(function (x) { x.setAttribute('aria-pressed', String(x === chip)); });
+    if (hint) hint.textContent = n > 0 ? 'Send Nu. ' + n + ' with your banking app.' : 'Pick an amount if you like, then send it with your banking app.';
+  }
   amounts.forEach(function (b) {
-    b.addEventListener('click', function () {
-      amounts.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
-      if (hint) hint.textContent = b.dataset.amt
-        ? 'Scan the code with your banking app and enter ' + b.dataset.amt + '. Thank you!'
-        : 'Scan the code with your banking app and enter any amount you like. Thank you!';
-    });
+    b.addEventListener('click', function () { if (other) other.value = ''; choose(Number(b.dataset.amt.replace(/\D/g, '')), b); });
   });
-  // Amount already chosen in the download pop-up
-  var picked = (location.search.match(/[?&]amt=(\d+)/) || [])[1];
+  if (other) other.addEventListener('input', function () { choose(Math.floor(Number(other.value)), null); });
+  // Thank-you note. It does not say the money arrived, because the website cannot check that.
+  var sentBtn = document.getElementById('giveSentBtn');
+  if (sentBtn) sentBtn.addEventListener('click', function () {
+    document.getElementById('giveThanks').textContent = 'Thank you so much for your support!';
+    sentBtn.hidden = true;
+  });
+  // Amount carried in the page address
+  var picked = Number((location.search.match(/[?&]amt=(\d+)/) || [])[1]);
   if (picked) {
-    var match = Array.prototype.filter.call(amounts, function (b) { return b.dataset.amt.replace(/\D/g, '') === picked; })[0];
-    var other = document.querySelector('.give-amount[data-amt=""]');
-    if (match || other) (match || other).click();
-    if (!match && hint) hint.textContent = 'Scan the code with your banking app and enter Nu. ' + picked + '. Thank you!';
+    var match = Array.prototype.filter.call(amounts, function (b) { return Number(b.dataset.amt.replace(/\D/g, '')) === picked; })[0];
+    if (!match && other) other.value = picked;
+    choose(picked, match);
   }
   // no QR code saved yet: point people to a message instead
   var support = document.getElementById('support'), noQr = document.getElementById('noQr');
