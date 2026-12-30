@@ -1,3 +1,32 @@
+// Payment helpers, shared by the download pop-up and the Contribute page.
+function accountBox(own) {
+  var pay = document.createElement('div'), who = document.createElement('span'), num = document.createElement('strong'), copy = document.createElement('button');
+  pay.className = 'pay-box'; num.className = 'pay-no'; copy.className = 'btn fill'; copy.type = 'button';
+  who.textContent = [own.bankName, own.accountName].filter(Boolean).join(' · ');
+  num.textContent = own.accountNo; copy.textContent = 'Copy account number';
+  function selectIt() { window.getSelection().selectAllChildren(num); copy.textContent = 'Selected. Now copy it'; }
+  copy.addEventListener('click', function () {
+    if (!navigator.clipboard) return selectIt();
+    navigator.clipboard.writeText(String(own.accountNo).replace(/\s+/g, '')).then(function () {
+      copy.textContent = 'Copied ✓';
+      setTimeout(function () { copy.textContent = 'Copy account number'; }, 2500);
+    }, selectIt);
+  });
+  pay.appendChild(who); pay.appendChild(num); pay.appendChild(copy);
+  return pay;
+}
+function saveQrButton(own) {
+  var keep = document.createElement('button');
+  keep.className = 'btn ghost pay-save'; keep.type = 'button'; keep.textContent = 'Save QR code';
+  keep.addEventListener('click', function () {
+    fetch(own.qr).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (file) {
+      var a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = 'payment-qr.' + (file.type.split('/')[1] || 'png');
+      document.body.appendChild(a); a.click(); a.remove();
+    }).catch(function () { window.open(own.qr, '_blank'); });
+  });
+  return keep;
+}
+
 (function () {
   function start(d) {
   // Drafts saved by the admin panel are shown only when the page is opened with ?preview
@@ -102,6 +131,21 @@
 
   (d.services || []).forEach(function (s) {
     var box = el('div'); box.appendChild(el('h3', null, s.title)); box.appendChild(el('p', null, s.text));
+    if (s.image) {
+      var shot = document.createElement('button'), pic = document.createElement('img');
+      shot.type = 'button'; shot.className = 'svc-shot';
+      pic.src = s.image; pic.alt = 'Sample of ' + (s.title || 'this service'); pic.loading = 'lazy';
+      shot.appendChild(pic); box.insertBefore(shot, box.firstChild);
+      // Tap the sample to see the whole picture.
+      shot.addEventListener('click', function () {
+        var view = document.createElement('dialog'), full = pic.cloneNode();
+        if (!view.showModal) return;
+        view.className = 'svc-view'; view.appendChild(full);
+        view.addEventListener('click', function () { view.close(); });
+        view.addEventListener('close', function () { view.remove(); });
+        document.body.appendChild(view); view.showModal();
+      });
+    }
     $('servicesList').appendChild(box);
   });
 
@@ -136,6 +180,42 @@
     $('steps').appendChild(box);
   });
 
+  // Pop-up shown before a download: give a little, or just download.
+  function askToGive(link, counted) {
+    var box = document.createElement('dialog');
+    if (!box.showModal) { startDownload(); return; } // a very old browser
+    box.className = 'ask';
+    box.setAttribute('aria-labelledby', 'askTitle');
+    box.innerHTML = '<button type="button" class="ask-close" aria-label="Close">&times;</button>'
+      + '<div class="ask-top"><span class="ask-heart" aria-hidden="true">&#10084;</span>'
+      + '<h3 id="askTitle">You are downloading for free</h3></div>'
+      + '<p class="ask-why">A small gift helps us contribute for the public.</p>'
+      + '<div class="ask-go"><button type="button" class="btn fill ask-yes">Yes, I want to donate as an appreciation</button>'
+      + '<button type="button" class="ghost ask-no">No, just download it</button></div>'
+      + '<p class="ask-note">Donating is purely optional. Your download is free either way.</p>';
+    var me = d.brand || {};
+    function startDownload() {
+      var a = document.createElement('a');
+      a.href = link.href; a.rel = 'noopener';
+      if (link.hasAttribute('download')) a.setAttribute('download', '');
+      document.body.appendChild(a); a.click(); a.remove();
+      counted();
+    }
+    // Yes: start the download, then open the Contribute page, which shows the QR code and account details.
+    box.querySelector('.ask-yes').addEventListener('click', function () {
+      startDownload();
+      setTimeout(function () { window.location.href = 'contribute.html#appreciate'; }, 700);
+    });
+    // No: just download. The pop-up appears again on the next download.
+    box.querySelector('.ask-no').addEventListener('click', function () {
+      startDownload(); box.close();
+    });
+    box.querySelector('.ask-close').addEventListener('click', function () { box.close(); });
+    box.addEventListener('click', function (e) { if (e.target === box) box.close(); });
+    box.addEventListener('close', function () { box.remove(); });
+    document.body.appendChild(box); box.showModal();
+  }
+
   var prods = d.products || [], cards = [];
   if (!prods.length) $('prods').appendChild(el('p', null, 'New downloads are coming soon.'));
   prods.forEach(function (p) {
@@ -163,9 +243,12 @@
     if (f) { btn.href = f; btn.rel = 'noopener'; }
     else { btn.removeAttribute('href'); btn.setAttribute('aria-disabled', 'true'); btn.classList.add('disabled'); btn.textContent = 'File unavailable'; }
     function show(n) { cnt.textContent = n + (Number(n) === 1 ? ' download' : ' downloads'); }
-    btn.addEventListener('click', function () {
-      if (!(window.Cloud && Cloud.on) || !p.id || !btn.getAttribute('href')) return;
-      Cloud.hit(p.id).then(function (n) { if (n) show(n); });
+    btn.addEventListener('click', function (e) {
+      if (!btn.getAttribute('href')) return;
+      e.preventDefault();
+      askToGive(btn, function () {
+        if (window.Cloud && Cloud.on && p.id) Cloud.hit(p.id).then(function (n) { if (n) show(n); });
+      });
     });
     row.appendChild(btn); row.appendChild(cnt); card.appendChild(row); $('prods').appendChild(card);
     cards.push({ p: p, show: show });
@@ -306,6 +389,14 @@ function siteExtras(d) {
   items.push({ name: 'Contribute your work', url: 'contribute.html' });
   var support = document.getElementById('support');
   if (support && own.qr) { document.getElementById('qr').src = own.qr; support.hidden = false; }
+  // Quick ways to pay: copy the account number, or save the QR code to open in a banking app.
+  if (support) {
+    if (own.accountNo) {
+      support.parentNode.insertBefore(accountBox(own), support.nextSibling);
+      var none = document.getElementById('noQr'); if (none) none.remove();
+    }
+    if (own.qr) support.appendChild(saveQrButton(own));
+  }
   // Home image in its real shape, with a soft shadow that makes it look lifted off the page.
   css.textContent += '.hero .disc:before,.hero .disc:after{display:none}'
     + '.hero .disc{aspect-ratio:auto;width:min(100%,460px)}'
