@@ -189,9 +189,9 @@ function saveQrButton(own) {
     box.innerHTML = '<button type="button" class="ask-close" aria-label="Close">&times;</button>'
       + '<div class="ask-top"><span class="ask-heart" aria-hidden="true">&#10084;</span>'
       + '<h3 id="askTitle">You are downloading for free</h3></div>'
-      + '<p class="ask-why">A small gift helps us contribute for the public.</p>'
+      + '<p class="ask-why">A small gift helps us contribute more for the Everyone.</p>'
       + '<div class="ask-pay"></div>'
-      + '<div class="ask-go"><button type="button" class="btn fill ask-yes">Yes, I want to donate as an appreciation</button>'
+      + '<div class="ask-go"><button type="button" class="btn fill ask-yes">Yes, Want to donate a little as an appreciation</button>'
       + '<button type="button" class="ghost ask-no">No, just download it</button></div>'
       + '<p class="ask-note">Donating is purely optional. Your download is free either way.</p>';
     // QR code, with a button to save it for the banking app.
