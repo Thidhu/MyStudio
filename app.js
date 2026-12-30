@@ -3,13 +3,13 @@ function accountBox(own) {
   var pay = document.createElement('div'), who = document.createElement('span'), num = document.createElement('strong'), copy = document.createElement('button');
   pay.className = 'pay-box'; num.className = 'pay-no'; copy.className = 'btn fill'; copy.type = 'button';
   who.textContent = [own.bankName, own.accountName].filter(Boolean).join(' · ');
-  num.textContent = own.accountNo; copy.textContent = 'Copy account number';
+  num.textContent = own.accountNo; copy.textContent = 'Copy account number(T-bank)';
   function selectIt() { window.getSelection().selectAllChildren(num); copy.textContent = 'Selected. Now copy it'; }
   copy.addEventListener('click', function () {
     if (!navigator.clipboard) return selectIt();
     navigator.clipboard.writeText(String(own.accountNo).replace(/\s+/g, '')).then(function () {
       copy.textContent = 'Copied ✓';
-      setTimeout(function () { copy.textContent = 'Copy account number'; }, 2500);
+      setTimeout(function () { copy.textContent = 'Copy account number(T-bank)'; }, 2500);
     }, selectIt);
   });
   pay.appendChild(who); pay.appendChild(num); pay.appendChild(copy);
@@ -189,7 +189,7 @@ function saveQrButton(own) {
     box.innerHTML = '<button type="button" class="ask-close" aria-label="Close">&times;</button>'
       + '<div class="ask-top"><span class="ask-heart" aria-hidden="true">&#10084;</span>'
       + '<h3 id="askTitle">You are downloading for free</h3></div>'
-      + '<p class="ask-why">A small gift helps us contribute more for the Everyone.</p>'
+      + '<p class="ask-why">A small gift helps us contribute more for Everyone.</p>'
       + '<div class="ask-pay"></div>'
       + '<div class="ask-go"><button type="button" class="btn fill ask-yes">Yes, Want to donate a little as an appreciation</button>'
       + '<button type="button" class="ghost ask-no">No, just download it</button></div>'
@@ -198,8 +198,25 @@ function saveQrButton(own) {
     var me = d.brand || {}, pay = box.querySelector('.ask-pay');
     if (me.qr) {
       var qr = document.createElement('img'); qr.className = 'ask-qr'; qr.src = me.qr; qr.alt = 'Payment QR code';
-      pay.appendChild(qr); pay.appendChild(saveQrButton(me));
+      pay.appendChild(qr);
     }
+    // Save QR code and Copy account number side by side.
+    var buttons = document.createElement('div'); buttons.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:.6rem';
+    if (me.qr) { var saveBtn = saveQrButton(me); saveBtn.style.margin = '0'; buttons.appendChild(saveBtn); }
+    if (me.accountNo) {
+      var copy = document.createElement('button'); copy.type = 'button'; copy.className = 'btn ghost'; copy.style.margin = '0'; copy.textContent = 'Copy account number (T-bank)';
+      copy.addEventListener('click', function () {
+        var number = String(me.accountNo).replace(/\s+/g, '');
+        function done(ok) { copy.textContent = ok ? 'Copied \u2713' : 'Copy failed'; setTimeout(function () { copy.textContent = 'Copy account number (T-bank)'; }, 2500); }
+        function fallback() {
+          var t = document.createElement('textarea'); t.value = number; t.style.cssText = 'position:fixed;opacity:0';
+          box.appendChild(t); t.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) {} t.remove(); done(ok);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(number).then(function () { done(true); }, fallback); else fallback();
+      });
+      buttons.appendChild(copy);
+    }
+    if (buttons.firstChild) pay.appendChild(buttons);
     function startDownload() {
       var a = document.createElement('a');
       a.href = link.href; a.rel = 'noopener';
