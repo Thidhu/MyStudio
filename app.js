@@ -190,10 +190,16 @@ function saveQrButton(own) {
       + '<div class="ask-top"><span class="ask-heart" aria-hidden="true">&#10084;</span>'
       + '<h3 id="askTitle">You are downloading for free</h3></div>'
       + '<p class="ask-why">A small gift helps us contribute for the public.</p>'
+      + '<div class="ask-pay"></div>'
       + '<div class="ask-go"><button type="button" class="btn fill ask-yes">Yes, I want to donate as an appreciation</button>'
       + '<button type="button" class="ghost ask-no">No, just download it</button></div>'
       + '<p class="ask-note">Donating is purely optional. Your download is free either way.</p>';
-    var me = d.brand || {};
+    // QR code, with a button to save it for the banking app.
+    var me = d.brand || {}, pay = box.querySelector('.ask-pay');
+    if (me.qr) {
+      var qr = document.createElement('img'); qr.className = 'ask-qr'; qr.src = me.qr; qr.alt = 'Payment QR code';
+      pay.appendChild(qr); pay.appendChild(saveQrButton(me));
+    }
     function startDownload() {
       var a = document.createElement('a');
       a.href = link.href; a.rel = 'noopener';
